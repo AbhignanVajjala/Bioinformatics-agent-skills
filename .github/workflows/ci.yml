@@ -82,6 +82,17 @@ jobs:
               run('-m', 'bioskills', '--help')
               run('examples/multiomics/run.py', '--output', 'base-first-use')
               summary['checks']['minimal_toolkit_installation'] = 'PASS'
+              run('-m', 'pip', 'install', '.[metabolic]')
+              metabolic = subprocess.run([str(python), '-I', 'examples/metabolic-modeling/run.py', '--output', 'original-metabolic'], cwd=source, env=env)
+              if metabolic.returncode == 0:
+                  run('examples/domain-recipes/run.py', 'metabolic', '--output', 'metabolic-recipe')
+                  summary['checks']['extracted_metabolic_workflows'] = 'PASS'
+              elif os.name == 'nt' and metabolic.returncode == 3:
+                  assert not (source / 'original-metabolic').exists()
+                  summary['checks']['extracted_metabolic_workflows'] = 'BLOCKED'
+                  summary['metabolic_reason'] = 'The Windows installation reported an unavailable native runtime before creating any results'
+              else:
+                  metabolic.check_returncode()
               run('-m', 'pip', 'install', '.[examples]')
               run('-m', 'pip', 'check')
               run('-c', 'import bioskills; from pathlib import Path; assert Path(bioskills.__file__).resolve().is_relative_to(Path(' + repr(str(environment)) + ').resolve())')
@@ -96,16 +107,6 @@ jobs:
               run('-c', 'import json, jsonschema; from pathlib import Path; jsonschema.validate(json.loads(Path("first-use/analysis_run.json").read_bytes()), json.loads(Path("schemas/analysis_run.schema.json").read_bytes())); assert Path("first-use/pseudobulk.csv").is_file(); assert Path("first-use/results.json").is_file()')
               for check in ('isolated_installation', 'pip_check', 'installed_module_origin', 'seven_validator_help_commands', 'first_use', 'cross_view', 'metadata_dry_run', 'analysis_schema'):
                   summary['checks'][check] = 'PASS'
-              probe = subprocess.run([str(python), '-I', '-c', 'import cobra'], cwd=source, env=env, capture_output=True)
-              if probe.returncode == 0:
-                  run('examples/metabolic-modeling/run.py', '--output', 'original-metabolic')
-                  run('examples/domain-recipes/run.py', 'metabolic', '--output', 'metabolic-recipe')
-                  summary['checks']['extracted_metabolic_workflows'] = 'PASS'
-              else:
-                  summary['checks']['extracted_metabolic_workflows'] = 'BLOCKED'
-                  summary['metabolic_reason'] = 'COBRApy import failed in the clean environment; see runtime validation limits'
-                  if os.name != 'nt':
-                      raise RuntimeError('Required Linux COBRApy import failed')
               summary['checks']['extracted_r_execution'] = 'NOT_RUN'
               summary['r_reason'] = 'Pinned R/Bioconductor execution is verified in the separate unchanged R CI job'
           print('PASS: isolated toolkit installation, seven CLI commands and synthetic workflows')

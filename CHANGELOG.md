@@ -8,8 +8,8 @@
   and correct the dependencies in the bundled example guides.
 - Restore portable QUICK/FULL output guidance and report unavailable skills
   explicitly in partial-library benchmark conditions.
-- Name the missing metadata argument and the optional FBA runtime in validator
-  reports while preserving exit codes.
+- Name the missing metadata argument in validator reports. Report missing or
+  policy-blocked native metabolic dependencies before attempting a solve.
 
 ## 0.3.0
 

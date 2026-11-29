@@ -160,13 +160,14 @@ def test_cli_missing_sample_metadata_names_required_argument(tmp_path):
     assert report["input_hashes"]["input"] == sha256(counts) == before
 
 
-def test_missing_dependency_reports_blocked(tmp_path, monkeypatch):
+@pytest.mark.parametrize("dependency", ["cobra", "swiglpk", "libsbml"])
+def test_missing_dependency_reports_blocked(tmp_path, monkeypatch, dependency):
     import builtins
 
     old_import = builtins.__import__
 
     def guarded(name, *args, **kwargs):
-        if name.startswith("cobra"):
+        if name.startswith(dependency):
             raise ImportError("missing optional runtime")
         return old_import(name, *args, **kwargs)
 

@@ -3,9 +3,12 @@
 import argparse
 from pathlib import Path
 import numpy as np
-from bioskills.metabolic import metabolic_evidence, validate_toy_structure
-from cobra.io import save_json_model
-from cobra.flux_analysis import pfba, flux_variability_analysis
+from bioskills.metabolic import (
+    RUNTIME_HELP,
+    metabolic_evidence,
+    require_metabolic_runtime,
+    validate_toy_structure,
+)
 from bioskills.science import (
     ScientificValidationError,
     begin_run,
@@ -19,6 +22,12 @@ from bioskills.science import (
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--output", type=Path, required=True)
 args = parser.parse_args()
+try:
+    require_metabolic_runtime()
+    from cobra.io import save_json_model
+    from cobra.flux_analysis import pfba, flux_variability_analysis
+except ImportError:
+    parser.exit(3, "BLOCKED: " + RUNTIME_HELP + "\n")
 if args.output.exists() and any(args.output.iterdir()):
     parser.error(
         "Output directory must be empty; preserve prior run artifacts and choose a new path."

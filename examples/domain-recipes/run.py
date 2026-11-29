@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from bioskills.domain_workflows import cross_view_analysis, metabolic_recipe
+from bioskills.metabolic import RUNTIME_HELP
 from bioskills.science import begin_run, finish_run, require, write_json
 
 
@@ -85,7 +86,10 @@ def main():
         parser.error("Output directory must be empty")
     run = begin_run()
     if args.domain == "metabolic":
-        report = metabolic_recipe(args.output)
+        try:
+            report = metabolic_recipe(args.output)
+        except ImportError:
+            parser.exit(3, "BLOCKED: " + RUNTIME_HELP + "\n")
         inputs = [args.output / "synthetic-model.xml"]
     else:
         report, inputs = multiomics_example(args.output)

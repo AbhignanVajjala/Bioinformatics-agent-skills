@@ -97,6 +97,11 @@ Optional dependencies are pinned in `pyproject.toml`:
 | All Python examples | `python -m pip install '.[examples]'` |
 | Native bulk RNA-seq fitting | R 4.4.3/Bioconductor 3.20 and pinned packages below |
 
+The FBA validator and metabolic examples report a blocked runtime when GLPK or
+libSBML cannot load. On managed Windows systems, use an approved analysis
+environment if application control blocks the native libraries. Other toolkit
+checks and Python examples can still run.
+
 Run a minimal synthetic example with the base installation:
 
 ```text

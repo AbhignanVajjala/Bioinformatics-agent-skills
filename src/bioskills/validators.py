@@ -14,6 +14,7 @@ import pandas as pd
 from bioskills.inputs import parse_table_text, require_text, strict_json
 
 from bioskills.domain_workflows import check_fba_status
+from bioskills.metabolic import RUNTIME_HELP, require_metabolic_runtime
 from bioskills.science import (
     ScientificValidationError,
     check_counts,
@@ -275,6 +276,7 @@ def evaluate(name, input_path, config, metadata_path=None):
         if preflight:
             raise ValueError(preflight[0])
         if name == "check_fba_status":
+            require_metabolic_runtime()
             from cobra.io import load_json_model, read_sbml_model
 
             model = (
@@ -317,10 +319,7 @@ def evaluate(name, input_path, config, metadata_path=None):
         report.update(
             status="BLOCKED",
             reason="COBRApy or its native runtime is unavailable for the FBA check.",
-            recommended_action=(
-                "Install the toolkit with the metabolic extra and verify GLPK before retrying. "
-                "Checks that do not require a solver can still run."
-            ),
+            recommended_action=RUNTIME_HELP + " Checks that do not require a solver can still run.",
         )
         code = 3
     except (OSError, ValueError, TypeError, KeyError, StopIteration, csv.Error):

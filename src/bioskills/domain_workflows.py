@@ -48,8 +48,9 @@ def check_fba_status(model, solution, *, tolerance=1e-7):
 
 
 def metabolic_recipe(output: Path):
-    from bioskills.metabolic import metabolic_evidence
+    from bioskills.metabolic import metabolic_evidence, require_metabolic_runtime
 
+    require_metabolic_runtime()
     with metabolic_evidence() as evidence:
         with evidence.at("execution"):
             report = _metabolic_recipe(output, evidence)

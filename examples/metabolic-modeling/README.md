@@ -11,7 +11,8 @@ On a managed machine with a read-only home, first set `XDG_CACHE_HOME` and
 `MPLCONFIGDIR` to writable directories under the checkout (see installation guide).
 
 Expected exit: 0 only after numerical/readiness assertions and negative controls pass.
-Missing dependencies produce a nonzero import failure; no analysis is fabricated.
+If the native runtime is unavailable, the command reports `BLOCKED` and exits 3
+before creating results.
 Outputs include input fixtures, `validation_report.json`, `claims.json` and
 `analysis_run.json` with hashes, versions, actual command, timestamps and parameters.
 Use a fresh output directory for each run to avoid mixing artifacts.

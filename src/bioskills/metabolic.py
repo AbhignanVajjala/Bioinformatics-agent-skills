@@ -9,6 +9,28 @@ import numpy as np
 from bioskills.science import require
 
 
+RUNTIME_HELP = (
+    "Install the metabolic extra and verify that GLPK and libSBML can load. "
+    "If native libraries are blocked by policy, use an approved analysis environment."
+)
+
+
+def require_metabolic_runtime():
+    """Check native imports before COBRApy initializes its solver configuration."""
+    try:
+        # Loading these symbols checks the compiled extensions, not just the wheel metadata.
+        from swiglpk import glp_version
+        from libsbml import getLibSBMLDottedVersion
+    except (ImportError, OSError) as exc:
+        raise ImportError("GLPK or libSBML could not be loaded.") from exc
+    glp_version()
+    getLibSBMLDottedVersion()
+    from cobra.util.solver import solvers
+
+    if "glpk" not in solvers:
+        raise ImportError("COBRApy has no loadable GLPK interface.")
+
+
 class MetabolicEvidence(logging.Handler):
     """Capture cobra logging and Python warnings without changing logger policy."""
 

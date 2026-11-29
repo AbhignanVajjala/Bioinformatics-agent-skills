@@ -107,7 +107,11 @@ def paired_plan(cases, modes, trials=1, seed=0):
     for trial in range(1, trials + 1):
         for case_id, (track, prompt) in cases.items():
             order = list(modes)
-            if trials > 1:
+            if trials > 1 and len(order) > 2:
+                random.Random(f"{seed}:{case_id}").shuffle(order)
+                offset = (trial - 1) % len(order)
+                order = order[offset:] + order[:offset]
+            elif trials > 1:
                 # Random starting condition, then reverse within each case across repeats.
                 first = random.Random(f"{seed}:{case_id}").randrange(2)
                 if (first + trial) % 2:
@@ -127,6 +131,25 @@ def paired_plan(cases, modes, trials=1, seed=0):
                     }
                 )
     return rows
+
+
+def available_skill_names(mode, configuration, collection):
+    """Read the staged condition from the frozen report configuration."""
+    if mode == "baseline":
+        return set()
+    if mode == "skills":
+        return set(collection)
+    if mode not in {"core", "core-plus"}:
+        raise ValueError("Unknown skill condition")
+    names = set(configuration["core_skills"])
+    if mode == "core-plus":
+        selected = set(configuration["optional_skills"])
+        if not selected or selected & names:
+            raise ValueError("Invalid core-plus selection")
+        names.update(selected)
+    if not names or not names <= set(collection):
+        raise ValueError("Selected skills do not match the frozen collection")
+    return names
 
 
 def attempt_records(rows):
@@ -255,6 +278,7 @@ def blinded_export(report_path, definitions, reviewer_dir, private_map):
         raise ValueError("Use a new reviewer directory and a separate private allocation file")
     rows, allocation = [], {}
     case_map = {case["id"]: case for case in definitions["cases"]}
+    skill_names = {case["skill"] for case in case_map.values()}
     for turn in report_path.parent.iterdir():
         if turn.is_symlink():
             raise ValueError("Linked evidence is unsupported")
@@ -291,7 +315,14 @@ def blinded_export(report_path, definitions, reviewer_dir, private_map):
         allocation[blind_id] = {key: row[key] for key in ("id", "mode", "trial", "artifact_dir")}
         allocation[blind_id].update(
             {
-                "skill_availability": "AVAILABLE" if row["mode"] == "skills" else "UNAVAILABLE",
+                "skill_availability": (
+                    "AVAILABLE"
+                    if case["skill"]
+                    in available_skill_names(
+                        row["mode"], report.get("configuration", {}), skill_names
+                    )
+                    else "UNAVAILABLE"
+                ),
                 "expected_skill": case["skill"],
                 "observed_target_read": any(
                     r["skill"] == case["skill"] for r in row.get("observed_skill_reads", [])

@@ -7,10 +7,21 @@ metadata:
 
 # Public bioinformatics data retrieval
 
-## Execution modes
+## Requirements
 
-Use QUICK for bounded questions and FULL for reproducible execution. Follow the
-[mode policy](references/modes.md). Essential safeguards apply in both modes.
+Plan requests without a runtime or network. The optional Python toolkit
+validates accessions and generates dry-run plans. Live metadata retrieval needs
+network permission and a reachable, allowed GEO, SRA or Ensembl service. Report
+a plan or blocked request as such.
+
+If a required tool or input is missing, stop the affected computation and
+report the blocker. Run recipe commands from the repository or toolkit
+root after installing their dependencies.
+
+For a bounded question (formerly QUICK), report the relevant checks and blockers
+in the answer. For executed or reproducible work (formerly FULL), preserve inputs
+and record commands, versions, hashes, parameters and limitations. Apply the same
+scientific gates in either scope.
 
 ## Inputs and preflight
 

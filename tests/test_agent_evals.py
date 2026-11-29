@@ -50,7 +50,10 @@ def test_plan_expands_paired_cases_without_invoking_codex(tmp_path, monkeypatch)
     assert len({row["id"] for row in report["results"] if row["track"] == "trigger"}) == 52
     assert len({row["id"] for row in report["results"] if row["track"] == "scientific"}) == 5
     assert set(report["skill_hashes"]) == {
-        path.relative_to(ROOT).as_posix() for path in (ROOT / ".agents/skills").rglob("*.md")
+        f".agents/skills/{directory.name}/{path.relative_to(directory).as_posix()}"
+        for group in runner.skill_directories(ROOT).values()
+        for directory in group
+        for path in directory.rglob("*.md")
     }
     for baseline, enabled in zip(report["results"][::2], report["results"][1::2], strict=True):
         assert [baseline["mode"], enabled["mode"]] == ["baseline", "skills"]

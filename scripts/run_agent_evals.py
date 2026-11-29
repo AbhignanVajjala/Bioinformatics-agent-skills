@@ -22,18 +22,22 @@ import uuid
 
 from agent_benchmark import (
     attempt_records,
+    available_skill_names,
     decode_json,
     fingerprint,
     load_definition,
     paired_plan,
     resource_summary,
 )
+from skill_inventory import SKILL_ROOTS, skill_directories
 
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = ("evals/cases/triggers.json", "evals/cases/scientific.json")
 RUBRIC = "evals/rubrics/scientific-review.md"
-MODES = ("baseline", "skills")
+LEGACY_MODES = ("baseline", "skills")
+COMPARISON_MODES = ("baseline", "core", "core-plus")
+MODES = (*LEGACY_MODES, *COMPARISON_MODES[1:])
 PILOT_CASES = (
     "research-specification-positive-1",
     "scientific-prompt-engineering-negative-2",
@@ -91,27 +95,32 @@ def load_inputs(root: Path) -> tuple[dict, dict, dict]:
                 raise ValueError(f"Missing prompt: {case_id}")
             cases[case_id] = (track, prompt.encode("utf-8"))
 
-    skill_root = root / ".agents" / "skills"
-    if skill_root.resolve() != skill_root:
-        raise ValueError("Canonical skill root must not be linked")
     skills = {}
-    for directory in sorted(skill_root.iterdir()):
-        if directory.resolve() != directory or not (directory / "SKILL.md").is_file():
-            raise ValueError(f"Expected canonical skill directory: {directory}")
-        for path in sorted(directory.rglob("*")):
-            if path.resolve() != path:
-                raise ValueError(f"Linked skill path: {path}")
-            relative = path.relative_to(directory)
-            if relative == Path("SKILL.md") or (
-                relative.parts[0] == "references" and path.is_file() and path.suffix == ".md"
-            ):
-                skills[path.relative_to(root)] = path.read_bytes()
+    for directories in skill_directories(root).values():
+        for directory in directories:
+            for path in sorted(directory.rglob("*")):
+                if path.resolve() != path:
+                    raise ValueError(f"Linked skill path: {path}")
+                relative = path.relative_to(directory)
+                if relative == Path("SKILL.md") or (
+                    relative.parts[0] == "references" and path.is_file() and path.suffix == ".md"
+                ):
+                    staged = SKILL_ROOTS["core"] / directory.name / relative
+                    skills[staged] = path.read_bytes()
     known_skills = {path.parent.name for path in skills if path.name == "SKILL.md"}
     if not known_skills or any(row["skill"] not in known_skills for row in triggers):
         raise ValueError("Trigger manifest refers to absent skills")
     hashes = {name: digest(data) for name, data in sources.items()}
     hashes["scripts/run_agent_evals.py"] = digest(Path(__file__).read_bytes())
     return cases, skills, hashes
+
+
+def condition_catalog(skills, mode, configuration):
+    # Baseline keeps the vocabulary for the trace parser but stages no files.
+    if mode == "baseline":
+        return skills
+    names = available_skill_names(mode, configuration, {path.parts[2] for path in skills})
+    return {path: body for path, body in skills.items() if path.parts[2] in names}
 
 
 def stage_workspace(workspace: Path, skills: dict) -> None:
@@ -524,7 +533,7 @@ def preflight(
     return steps, None if logged_in else "Dedicated Codex home lacks a verified ChatGPT login."
 
 
-def verify_saved_attempt(row, output, skills):
+def verify_saved_attempt(row, output, skills, configuration):
     if not row.get("artifact_dir"):
         return
     directory = row["artifact_dir"]
@@ -549,8 +558,8 @@ def verify_saved_attempt(row, output, skills):
             output / directory / "events.jsonl",
             output / directory / "response.txt",
             cmd[cmd.index("--cd") + 1],
-            skills,
-            skills_enabled=row["mode"] == "skills",
+            condition_catalog(skills, row["mode"], configuration),
+            skills_enabled=row["mode"] != "baseline",
         )
         if "problem" in parsed or parsed["thread_id"] != row["thread_id"]:
             raise ValueError("Unverified saved completion")
@@ -562,6 +571,10 @@ def inspect_report(report_path: Path, skills: dict, hashes: dict) -> dict:
     report = decode_json(raw)
     if report["schema_version"] not in (1, 2):
         raise ValueError("Unsupported saved report schema")
+    if any(row["mode"] in COMPARISON_MODES[1:] for row in report["results"]) and (
+        report["configuration_sha256"] != fingerprint(report["configuration"])
+    ):
+        raise ValueError("Saved comparison configuration does not verify")
     if any(report["input_hashes"].get(name) != hashes[name] for name in (*MANIFESTS, RUBRIC)):
         raise ValueError("Saved manifests or rubric do not match the checkout")
     if report["skill_hashes"] != {path.as_posix(): digest(data) for path, data in skills.items()}:
@@ -591,8 +604,8 @@ def inspect_report(report_path: Path, skills: dict, hashes: dict) -> dict:
             directory / "events.jsonl",
             directory / "response.txt",
             workspace,
-            skills,
-            skills_enabled=row["mode"] == "skills",
+            condition_catalog(skills, row["mode"], report.get("configuration", {})),
+            skills_enabled=row["mode"] != "baseline",
         )
         if row["status"] == "COMPLETED" and (
             "problem" in parsed or parsed.get("thread_id") != row["thread_id"]
@@ -625,6 +638,11 @@ def main(argv: list[str] | None = None) -> int:
     select.add_argument("--smoke", action="store_true", help="one harmless synthetic prompt")
     select.add_argument("--pilot", action="store_true", help="five fixed pilot scenarios")
     parser.add_argument("--mode", choices=MODES)
+    parser.add_argument(
+        "--optional-skill",
+        action="append",
+        help="select an optional skill for the baseline/core/core-plus comparison; repeat as needed",
+    )
     parser.add_argument("--model", help="explicit CLI model identifier for live runs")
     parser.add_argument(
         "--benchmark",
@@ -683,6 +701,9 @@ def main(argv: list[str] | None = None) -> int:
                 )
             args.case = saved["case_selection"]
             args.pilot, args.smoke, args.mode = saved["pilot"], saved["smoke"], saved["mode"]
+            if args.optional_skill is not None:
+                raise ValueError("Resume uses the frozen optional skill selection")
+            args.optional_skill = saved.get("optional_skills", [])
             if args.pilot or args.smoke:
                 args.case = None
         except (OSError, ValueError, KeyError, TypeError):
@@ -696,6 +717,18 @@ def main(argv: list[str] | None = None) -> int:
     hashes["scripts/agent_benchmark.py"] = digest(
         Path(__file__).with_name("agent_benchmark.py").read_bytes()
     )
+    hashes["scripts/skill_inventory.py"] = digest(
+        Path(__file__).with_name("skill_inventory.py").read_bytes()
+    )
+    groups = skill_directories(ROOT)
+    selected_optional = sorted(set(args.optional_skill or []))
+    if not set(selected_optional) <= {p.name for p in groups["optional"]}:
+        parser.error("--optional-skill must identify an optional research skill")
+    if (args.mode == "core-plus" and not selected_optional) or (
+        selected_optional
+        and (args.smoke or args.probe or args.mode in {"baseline", "skills", "core"})
+    ):
+        parser.error("Use --optional-skill with core-plus or a three-condition comparison")
     if args.benchmark:
         if args.pilot or args.smoke:
             parser.error("Versioned benchmarks cannot use legacy smoke/pilot selectors")
@@ -782,7 +815,15 @@ def main(argv: list[str] | None = None) -> int:
     output = args.resume.resolve().parent if resumed else args.output_dir.resolve() / run_id
     if not resumed:
         output.mkdir(parents=True, exist_ok=False)
-    modes = (args.mode,) if args.mode else (("baseline",) if args.smoke else MODES)
+    modes = (
+        (args.mode,)
+        if args.mode
+        else ("baseline",)
+        if args.smoke
+        else COMPARISON_MODES
+        if selected_optional
+        else LEGACY_MODES
+    )
     planned = [] if args.probe else paired_plan(cases, modes, args.trials, args.seed)
     pending = resumed["results"] if resumed else planned
     configuration = {
@@ -797,6 +838,8 @@ def main(argv: list[str] | None = None) -> int:
         "pilot": args.pilot,
         "smoke": args.smoke,
         "mode": args.mode,
+        "core_skills": [p.name for p in groups["core"]],
+        "optional_skills": selected_optional,
         "input_hashes": hashes,
         "skill_hashes": {p.as_posix(): digest(b) for p, b in skills.items()},
         "platform": sys.platform,
@@ -847,7 +890,7 @@ def main(argv: list[str] | None = None) -> int:
                         for k in ("id", "mode", "trial", "prompt_sha256", "track")
                     ):
                         raise ValueError("Attempt history belongs to a different experiment row")
-                    verify_saved_attempt(attempt, output, skills)
+                    verify_saved_attempt(attempt, output, skills, configuration)
         except (OSError, ValueError, KeyError, TypeError, IndexError):
             parser.error(
                 "Resume rejected: source, configuration, selection or saved evidence is incompatible"
@@ -1036,9 +1079,9 @@ def main(argv: list[str] | None = None) -> int:
                                             Path(scratch),
                                             evidence,
                                             cases[row["id"]][1],
-                                            skills,
+                                            condition_catalog(skills, row["mode"], configuration),
                                             args.timeout,
-                                            skills_enabled=row["mode"] == "skills",
+                                            skills_enabled=row["mode"] != "baseline",
                                             reasoning_effort=args.reasoning_effort,
                                         )
                                     )

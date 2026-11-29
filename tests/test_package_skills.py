@@ -6,8 +6,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sysconfig
+import tomllib
 import venv
 import zipfile
 
@@ -40,7 +42,18 @@ def collection(tmp_path, packager):
         reference = directory / "references/methods.md"
         reference.parent.mkdir()
         reference.write_text("# Methods\n\nA reference with Unicode →.\n", encoding="utf-8")
-    (tmp_path / "INSTALL.md").write_text("Install the collection. [License](LICENSE).\n")
+    for folder, name in (("optional-skills", "extra-skill"), ("docs/maintainers", "author-skill")):
+        directory = tmp_path / folder / name
+        directory.mkdir(parents=True)
+        (directory / "SKILL.md").write_text(
+            f"---\nname: {name}\ndescription: Test a skill.\n"
+            "metadata: {maturity: experimental}\n---\nDo the task.\n"
+        )
+    (tmp_path / "INSTALL.md").write_text(
+        "Install the collection. [License](LICENSE).\n\n## Install the toolkit\nToolkit steps.\n"
+    )
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "9.8.7"\n')
+    (tmp_path / "CITATION.cff").write_text('version: "9.8.7"\n')
     (tmp_path / "LICENSE").write_text("Fixture license\n")
     for name in (
         *packager.DOCUMENTS,
@@ -58,28 +71,55 @@ def collection(tmp_path, packager):
     return tmp_path
 
 
-def test_complete_repository_archive_and_extraction(packager):
-    expected = packager.package_files(ROOT)
-    names = {
-        path.relative_to(ROOT).as_posix()
-        for path in (ROOT / ".agents/skills").rglob("*")
-        if path.is_file()
+@pytest.mark.parametrize("variant", ["core", "all-skills", "toolkit"])
+def test_release_inventory_and_extraction(packager, variant, tmp_path):
+    from skill_inventory import SKILL_ROOTS
+
+    files = packager.package_files(ROOT, variant)
+    in_archive = {
+        category: {name for name in files if name.startswith(prefix.as_posix() + "/")}
+        for category, prefix in SKILL_ROOTS.items()
     }
-    toolkit_names = {
-        path.relative_to(ROOT).as_posix()
-        for folder, _ in packager.TOOLKIT_TREES
-        for path in (ROOT / folder).rglob("*")
-        if path.is_file() and "__pycache__" not in path.parts
-    }
-    assert set(expected) == names | set(packager.DOCUMENTS) | toolkit_names
-    assert sorted(path.name for path in ROOT.glob("*.zip")) == [packager.ARCHIVE_NAME]
-    assert sum(name.endswith("/SKILL.md") for name in names) == len(
-        list((ROOT / ".agents/skills").glob("*/SKILL.md"))
-    )
-    assert sum(name.endswith("/references/methods.md") for name in names) == 3
-    archive = (ROOT / packager.ARCHIVE_NAME).read_bytes()
-    packager.validate_archive(archive, expected)
-    assert archive == packager.archive_bytes(expected)
+    expected_counts = {"core": 7, "optional": 0, "maintainer": 0}
+    if variant != "core":
+        expected_counts.update(optional=9, maintainer=1)
+    for category, count in expected_counts.items():
+        assert sum(name.endswith("/SKILL.md") for name in in_archive[category]) == count
+        if count:
+            source_root = ROOT / SKILL_ROOTS[category]
+            assert in_archive[category] == {
+                p.relative_to(ROOT).as_posix() for p in source_root.rglob("*") if p.is_file()
+            }
+    expected = set().union(*in_archive.values(), packager.SKILL_DOCUMENTS)
+    if variant == "toolkit":
+        expected.update(packager.DOCUMENTS)
+        expected.update(
+            p.relative_to(ROOT).as_posix()
+            for folder, _ in packager.TOOLKIT_TREES
+            for p in (ROOT / folder).rglob("*")
+            if p.is_file() and "__pycache__" not in p.parts
+        )
+    assert set(files) == expected
+    assert sum(name.endswith("/references/methods.md") for name in files) == 3
+    data = packager.archive_bytes(files)
+    packager.validate_archive(data, files)
+    assert not subprocess.check_output(["git", "ls-files", "*.zip"], cwd=ROOT).strip()
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        archive.extractall(tmp_path)
+    # A host sees only the core folders. Install every skill separately into
+    # an empty project directory and test portal-free reference resolution.
+    default = tmp_path / ".agents/skills"
+    assert len(list(default.glob("*/SKILL.md"))) == 7
+    for entries in in_archive.values():
+        for name in entries:
+            if not name.endswith("/SKILL.md"):
+                continue
+            source = (tmp_path / name).parent
+            copy = tmp_path / "isolated" / source.name
+            shutil.copytree(source, copy)
+            assert packager.parse_skill(copy / "SKILL.md")["name"] == copy.name
+            for resource in copy.rglob("*.md"):
+                assert packager.broken_links(resource, copy.resolve()) == []
 
 
 def test_new_skill_is_discovered_without_a_packaging_list(packager, collection):
@@ -90,7 +130,7 @@ def test_new_skill_is_discovered_without_a_packaging_list(packager, collection):
         "metadata: {maturity: experimental}\n---\nDo the task.\n"
     )
     files = packager.package_files(collection)
-    assert sum(name.endswith("/SKILL.md") for name in files) == 3
+    assert sum(name.endswith("/SKILL.md") for name in files) == 5
     assert ".agents/skills/new-skill/SKILL.md" in files
 
 
@@ -115,16 +155,17 @@ def test_freshness_check_detects_stale_inputs(packager, collection, monkeypatch,
     monkeypatch.setattr(packager, "ROOT", collection)
     assert packager.main([]) == 0
     assert packager.main(["--check"]) == 0
+    output = collection / "dist/releases/v9.8.7"
     targets = {
         "skill": ".agents/skills/first-skill/SKILL.md",
         "reference": ".agents/skills/first-skill/references/methods.md",
         "install": "INSTALL.md",
         "license": "LICENSE",
         "script": "src/bioskills/example.py",
-        "dependency": "requirements-toolkit.txt",
-        "checksum": "SHA256SUMS",
+        "dependency": "pyproject.toml",
+        "checksum": "dist/releases/v9.8.7/SHA256SUMS",
     }
-    archive = collection / packager.ARCHIVE_NAME
+    archive = output / "bioskills-toolkit-v9.8.7.zip"
     if change == "missing-zip":
         archive.unlink()
     else:
@@ -206,18 +247,16 @@ def test_archive_integrity_rejects_changes(packager, collection, tamper):
         packager.validate_archive(data, expected)
 
 
-def test_universal_extracts_installs_and_first_use_executes(packager, tmp_path):
+def test_toolkit_extracts_installs_and_first_use_executes(packager, tmp_path):
     tmp_path = tmp_path.resolve()
     files = packager.package_files(ROOT)
-    archive = (ROOT / packager.ARCHIVE_NAME).read_bytes()
+    archive = packager.archive_bytes(files)
     packager.validate_archive(archive, files)
     assert not any(
         name.startswith(("tests/", "evals/reports/", ".git/", "scripts/")) for name in files
     )
-    assert {name for name in files if name.startswith("evals/")} == {
-        p.relative_to(ROOT).as_posix() for p in (ROOT / "evals/benchmarks").rglob("*.json")
-    }
-    extracted = tmp_path / "universal"
+    assert not any(name.startswith("evals/") for name in files)
+    extracted = tmp_path / "toolkit"
     with zipfile.ZipFile(io.BytesIO(archive)) as zip_file:
         zip_file.extractall(extracted)
     for name, content in files.items():
@@ -375,9 +414,10 @@ def test_universal_extracts_installs_and_first_use_executes(packager, tmp_path):
         run(script, *args)
     for name in ("run.R", "test.R", "install.R", "environment.json"):
         assert (extracted / "recipes/rnaseq" / name).is_file()
-    dependencies = (extracted / "requirements-toolkit.txt").read_text()
-    assert "cobra==0.29.1" in dependencies
-    assert "R 4.4.3" in (extracted / "TOOLKIT_INSTALL.md").read_text()
+    project = tomllib.loads((extracted / "pyproject.toml").read_text())["project"]
+    assert "cobra==0.29.1" in project["optional-dependencies"]["metabolic"]
+    assert all("cobra" not in item for item in project["dependencies"])
+    assert "R 4.4.3" in (extracted / "INSTALL.md").read_text()
 
 
 def test_binary_resources_preserve_every_byte(packager, collection):
@@ -450,16 +490,38 @@ def test_symlink_resources_rejected(packager, collection):
 
 
 @pytest.mark.parametrize("name", ["Bioinformatics-Agent-Skills-Toolkit.zip", "unreviewed.ZIP"])
-def test_only_one_archive_can_be_built_or_checked(packager, collection, monkeypatch, name):
+def test_freshness_checks_exact_inventory_and_checksums(packager, collection, monkeypatch, name):
     monkeypatch.setattr(packager, "ROOT", collection)
-    assert packager.main([]) == 0
-    assert {path.name for path in collection.glob("*.zip")} == {packager.ARCHIVE_NAME}
-    assert len((collection / "SHA256SUMS").read_text().splitlines()) == 1
-    (collection / name).write_bytes(b"unwanted")
-    for arguments in ([], ["--check"]):
+    assert packager.main(["--tag", "v9.8.7"]) == 0
+    output = collection / "dist/releases/v9.8.7"
+    archives = {f"bioskills-{variant}-v9.8.7.zip" for variant in packager.VARIANTS}
+    assert {p.name for p in output.glob("*.zip")} == archives
+    lines = (output / "SHA256SUMS").read_text().splitlines()
+    assert {line.split("  ")[1] for line in lines} == archives
+    for line in lines:
+        checksum, archive = line.split("  ")
+        assert hashlib.sha256((output / archive).read_bytes()).hexdigest() == checksum
+    release = json.loads((output / "RELEASE.json").read_bytes())
+    assert release["version"] == "9.8.7" and release["clinical_validation"] is False
+    assert {row["name"] for row in release["archives"]} == archives
+    for row in release["archives"]:
+        with zipfile.ZipFile(output / row["name"]) as zipped:
+            assert row["files"] == len(zipped.namelist())
+            assert row["skills"] == sum(name.endswith("/SKILL.md") for name in zipped.namelist())
+    assert packager.main(["--check"]) == 0
+    (output / name).write_bytes(b"unwanted")
+    for arguments in (["--check"], ["--tag", "v0.0.1"]):
         with pytest.raises(SystemExit) as failure:
             packager.main(arguments)
         assert failure.value.code == 1
+
+
+def test_reject_reference_that_escapes_skill_even_when_bundled(packager, collection):
+    skill = collection / ".agents/skills/first-skill/SKILL.md"
+    with skill.open("a") as stream:
+        stream.write("[dependency](../second-skill/SKILL.md)\n")
+    with pytest.raises(ValueError, match="reference leaves the individual skill"):
+        packager.package_files(collection)
 
 
 def test_documented_missing_executable_rejected(packager, collection):

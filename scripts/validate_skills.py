@@ -3,9 +3,12 @@
 from pathlib import Path
 import re
 import sys
+from urllib.parse import unquote, urlsplit
+
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+from skill_inventory import EXPECTED_COUNTS, ROOT, skill_directories
+
 FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 
 
@@ -63,32 +66,55 @@ def parse_skill(path):
     return meta
 
 
-def broken_links(path):
-    text = path.read_text(encoding="utf-8")
+def local_links(text):
+    """Yield local Markdown destinations, excluding examples and external links."""
     text = re.sub(r"```.*?```", "", text, flags=re.S)
+    inline = re.findall(r"\[[^\]]*\]\(<?([^\s)>]+)>?(?:\s+[^)]*)?\)", text)
+    definitions = re.findall(r"(?m)^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?", text)
+    for target in inline + definitions:
+        url = urlsplit(target)
+        if url.scheme not in {"https", "http", "mailto"} and not target.startswith("#"):
+            yield unquote(url.path) if not (url.scheme or url.netloc) else target
+
+
+def broken_links(path, boundary=None):
     errors = []
-    for target in re.findall(r"\[[^\]]*\]\(([^\s)]+)(?:\s+[^)]*)?\)", text):
-        if re.match(r"[a-zA-Z]+:", target) or target.startswith("#"):
-            continue
-        target = target.split("#")[0]
-        if target and not (path.parent / target).exists():
-            errors.append(
-                f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: missing {target}"
-            )
+    for target in local_links(path.read_text(encoding="utf-8")):
+        resolved = (path.parent / target).resolve()
+        if target and not resolved.exists():
+            errors.append(f"{path}: missing {target}")
+        elif boundary is not None and (
+            Path(target).is_absolute() or not resolved.is_relative_to(boundary)
+        ):
+            errors.append(f"{path}: reference leaves the individual skill: {target}")
     return errors
 
 
 def validate(root=ROOT):
     errors = []
-    skills = sorted((root / ".agents/skills").glob("*/SKILL.md"))
-    if not skills:
-        errors.append("no skills discovered")
-    for path in skills:
-        try:
-            parse_skill(path)
-        except (ValueError, yaml.YAMLError) as exc:
-            errors.append(f"{path}: {exc}")
+    try:
+        groups = skill_directories(root)
+    except ValueError as exc:
+        groups = {}
+        errors.append(str(exc))
+    checked = set()
+    for category, directories in groups.items():
+        if len(directories) != EXPECTED_COUNTS[category]:
+            errors.append(
+                f"Expected {EXPECTED_COUNTS[category]} {category} skills; found {len(directories)}"
+            )
+        for directory in directories:
+            path = directory / "SKILL.md"
+            try:
+                parse_skill(path)
+                for resource in directory.rglob("*.md"):
+                    errors.extend(broken_links(resource, directory))
+                    checked.add(resource)
+            except (ValueError, yaml.YAMLError, OSError) as exc:
+                errors.append(f"{path}: {exc}")
     for path in root.rglob("*.md"):
+        if path in checked:
+            continue
         if any(
             part in {"artifacts", "build", "dist", "__pycache__"}
             for part in path.relative_to(root).parts
@@ -99,7 +125,7 @@ def validate(root=ROOT):
             for part in path.relative_to(root).parts
         ):
             errors.extend(broken_links(path))
-    return len(skills), errors
+    return sum(map(len, groups.values())), errors
 
 
 if __name__ == "__main__":

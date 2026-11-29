@@ -8,4 +8,4 @@
 
 - [ ] No sensitive data or invented evidence
 - [ ] Relevant tests and examples executed; unrun checks identified
-- [ ] Implementation status and catalog updated
+- [ ] Relevant user documentation and validation records updated

@@ -1,5 +1,8 @@
 name: r-bioconductor
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
 jobs:
   differential-expression:
     runs-on: ubuntu-24.04

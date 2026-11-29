@@ -7,10 +7,21 @@ metadata:
 
 # Bioinformatics file formats and provenance
 
-## Execution modes
+## Requirements
 
-Use QUICK for bounded questions and FULL for reproducible execution. Follow the
-[mode policy](references/modes.md). Essential safeguards apply in both modes.
+Use these instructions to choose a parser and audit reference and sample
+context. The optional Python toolkit inspects bounded text records and binary
+signatures. Full BAM, CRAM or BCF parsing requires pysam or samtools, and CRAM
+also needs its reference. AnnData structure requires an H5AD-aware parser.
+
+If a required tool or input is missing, stop the affected computation and
+report the blocker. Run local recipe commands from the repository or toolkit
+root after installing their dependencies.
+
+For a bounded question (formerly QUICK), report the relevant checks and blockers
+in the answer. For executed or reproducible work (formerly FULL), preserve inputs
+and record commands, versions, hashes, parameters and limitations. Apply the same
+scientific gates in either scope.
 
 ## Inputs and preflight
 

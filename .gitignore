@@ -25,6 +25,6 @@ evals/reports/eval-*/cache/
 !/evals/reports/behavioral-audit-2026-11-24.json
 evals/reports/**/cache/
 
-# Distribute exactly one reviewed universal archive from the repository root.
-!/Bioinformatics-Agent-Skills-Complete.zip
-/Bioinformatics-Agent-Skills-Toolkit.zip
+# Release archives are generated under dist/.
+/bioskills-*.zip
+/Bioinformatics-Agent-Skills-*.zip

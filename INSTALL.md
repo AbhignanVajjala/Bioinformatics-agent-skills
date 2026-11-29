@@ -1,89 +1,97 @@
 # Install Bioinformatics Agent Skills
 
-The single universal `Bioinformatics-Agent-Skills-Complete.zip` contains all
-17 Agent Skills and their references, the executable Python toolkit, synthetic
-examples, R/Bioconductor recipes, schemas, templates, dependency manifests,
-the [skill index](SKILL_INDEX.md), [first steps](START_HERE.md), release information
-and the MIT [LICENSE](LICENSE). Every skill is experimental
-and has no clinical validation. Scientific and high-stakes interpretations
-require qualified human review.
+Obtain a ZIP from [GitHub Releases](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/releases)
+or download the source repository. The package names are `bioskills-core-vX.Y.Z.zip`
+(seven core skills), `bioskills-all-skills-vX.Y.Z.zip` (17 skills, organized by
+category) and `bioskills-toolkit-vX.Y.Z.zip` (17 skills plus runnable software
+and examples). The tagged release provides SHA-256 checksums.
 
-## Agent Skills format and host installation
+## Install instructions only
 
-Each skill is a `SKILL.md` file with YAML metadata, instructions and relative
-references, following the [Agent Skills format](https://agentskills.io/specification).
-The archive preserves `.agents/skills/<skill-name>/SKILL.md`. An agent host's
-installation paths, permissions, selection syntax and discovery behavior must
-be checked separately. See the [host matrix](docs/agent-host-compatibility.md)
-for documented Codex, Claude Code, Cursor and Gemini CLI locations and explicit
-NOT_TESTED states. Documented syntax alone is not verified host support.
+1. Extract the ZIP into a new directory. Copy the seven complete folders from
+   `.agents/skills/` into your project at the location your host documents.
+   For Codex this is `.agents/skills/`, so the final path is
+   `.agents/skills/bulk-rnaseq-differential-expression/SKILL.md` for that skill.
+   Copy the hidden `.agents` directory if your file manager hides it.
+2. Open or reopen the project and inspect the host's available skills. Verify
+   that the seven copied names appear and select one by name. For example,
+   in Codex ask `$bulk-rnaseq-differential-expression` to audit your design.
+   If a host does not list skills, ask it to read the complete skill directory
+   or refer to its documented setup. See [host compatibility](docs/compatibility.md).
+3. To add research skills from the all-skills ZIP, toolkit ZIP or repository,
+   copy individual folders from `optional-skills/` into the same discovery
+   directory. Contributors can similarly copy
+   `docs/maintainers/bioinformatics-skill-authoring/`. Keep each skill's
+   `SKILL.md` and resources together. If upgrading an old universal installation,
+   move the ten previously discovered instruction folders out of the discovery
+   location if you want only the seven core skills. Review existing copies
+   before replacing them.
 
-Extract once, choose your host's documented location and copy complete skill
-folders, including references. No scientific dependency is needed for reading
-or instruction installation. Keep the full extraction for executable workflows.
+Reading and installing these experimental instructions requires no Python or R.
+Keep the [MIT license](LICENSE) with redistributed copies. Executing scientific
+work requires the software, input data and permissions described by the skill.
+The skills-only ZIPs contain instructions and local references. Obtain the
+toolkit ZIP or source for executable examples and shared resources.
 
-## Codex installation example
+## Install the toolkit
 
-1. Extract the ZIP into a new directory. No Python or R installation is needed
-   to read or install the instructions.
-2. Copy its `.agents/skills/` folder into your Codex project's `.agents/skills/`.
-   The result must be `.agents/skills/<skill-name>/SKILL.md` under the project
-   root. Merge existing folders carefully, reviewing any filename conflicts.
-3. Open that project in Codex. Check the available skills, then select a skill
-   by name or request it explicitly in your prompt, for example:
+Extract the toolkit ZIP and work from its root, where `pyproject.toml` lives.
+Python 3.11+ is declared and 3.12 is the tested release target for the pinned
+dependencies. Choose an interpreter compatible with the packages for your
+platform.
 
-   > `$bulk-rnaseq-differential-expression` audit my counts, sample identities,
-   > and design before choosing a model.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\python.exe -m bioskills --help
+```
 
-You can also request `$multiomics-integration` or
-`$genome-scale-metabolic-modeling`. Folder names under `.agents/skills/`
-identify the other skills. If skills do not appear, restart Codex and check
-that your file manager copied the hidden `.agents` folder. You may explicitly
-ask the agent to read the relevant `SKILL.md` and its linked references.
-[Codex skill discovery](https://learn.chatgpt.com/docs/build-skills).
-This is a platform-specific example. Historical CLI evidence does not guarantee
-discovery, invocation or scientific success in every Codex session/version.
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+python -m bioskills --help
+```
 
-## Use individual skills with other tools
+Use the venv interpreter for every command below. The base package installs
+NumPy, pandas and the declared YAML and JSON Schema dependencies. The
+[validator reference](docs/validators.md) documents input and exit codes.
+Optional dependencies are pinned in `pyproject.toml`:
 
-Copy an entire `.agents/skills/<skill-name>/` folder, including its
-`references/` directory when present, to the skill location documented by
-your agent host. Keep `SKILL.md` and the relative reference paths together.
-Retain this MIT license with redistributed copies. Follow your host's guidance
-for enabling and selecting a skill.
-[Agent Skills format](https://agentskills.io/specification).
+| Task | Install or provide |
+|---|---|
+| Check counts, sample IDs or design, or run the cross-view baseline | Base package |
+| Pseudobulk plus synthetic enrichment first use or standalone ORA | `python -m pip install '.[enrichment]'` (SciPy) |
+| Bulk RNA-seq readiness figures | `python -m pip install '.[plots]'` (Matplotlib) |
+| FBA validator and metabolic examples | `python -m pip install '.[metabolic]'` (COBRApy with working GLPK/libSBML) |
+| All Python examples | `python -m pip install '.[examples]'` |
+| Native bulk RNA-seq fitting | R 4.4.3/Bioconductor 3.20 and pinned packages below |
 
-Compatibility, available tools, explicit invocation syntax, and automatic
-discovery depend on the agent host. Inspect what your host loads and adapt
-installation paths as needed.
+Run a minimal synthetic example with the base installation:
 
-## Scope, attribution and evidence
+```text
+python examples/multiomics/run.py --output first-use
+```
 
-Read [scientific evidence](docs/scientific-evidence.md) before interpreting
-results. Abhignan Vajjala initiated and maintains the project; substantial
-AI-assisted development, including OpenAI Codex, is acknowledged in
-[development transparency](docs/development-and-ai-assistance.md).
-Use [CITATION.cff](CITATION.cff) for project citation and record the exact source
-commit. These credits do not establish independent scientific review.
+For synthetic pseudobulk, Fisher/BH enrichment and FASTQ inspection, install the
+enrichment extra and run:
 
-## Execute scientific workflows from the same ZIP
+```text
+python examples/expanded/run.py --output first-use-expanded
+```
 
-Downloading and extracting these instruction files requires no Git clone or
-Python installation. The agent host and any scientific software used for a
-research task have their own requirements.
+Use a new output directory for each run. To preview a public metadata request,
+`python examples/public-metadata/run.py geo GSE12345 --output metadata-plan.json`
+runs in dry-run mode by default. If your home directory is read-only, set
+`XDG_CACHE_HOME` and `MPLCONFIGDIR` to writable task-local directories.
 
-Keep the extracted archive intact and open a terminal at its root, alongside
-`pyproject.toml`. Follow [TOOLKIT_INSTALL.md](TOOLKIT_INSTALL.md) to create an
-isolated environment, install dependencies and run the first-use demonstration
-or [validator CLI](docs/validators.md). All bundled scientific commands resolve
-from that root. Copying only the skill folders does not copy executable resources;
-use the complete extraction when running those commands.
+### Optional R recipes
 
-Python 3.12 is recommended for the pinned scientific dependencies. COBRApy needs
-working GLPK/libsbml native dependencies. DESeq2 and edgeR require the separately
-installed, pinned R/Bioconductor environment. No interpreter, binary library or
-external data is silently installed or downloaded by extraction.
-
-Development tests, evaluation reports, personas, staged workflow instructions and
-repository maintenance scripts remain in the
-[full repository](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills).
+Use R 4.4.3 and [the pinned environment](recipes/rnaseq/environment.json).
+Install jsonlite 1.8.9 and BiocManager 1.30.25 from the official CRAN archives,
+then run `Rscript recipes/rnaseq/install.R` from the toolkit root.
+Once installed, `Rscript recipes/rnaseq/test.R` runs synthetic controls in a fresh
+`artifacts/rnaseq-ci` directory. To analyze validated inputs, use
+`Rscript recipes/rnaseq/run.R deseq2 counts.tsv samples.tsv config.json new-output`
+or choose `edger`. R is needed only for native differential expression and
+the full pseudobulk-to-enrichment integration example.

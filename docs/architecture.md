@@ -1,36 +1,47 @@
-# Architecture
+# Architecture and skill catalog
 
-The library has three independent surfaces: canonical agent instructions in `.agents/skills`, ordinary Python scientific checks and demonstrations, and versioned research artifacts. There is no agent server, required model provider or remote execution service.
+The skill folders hold instructions and local references. The Python package
+`src/bioskills/` implements numerical checks, small workflows and one CLI.
+`recipes/rnaseq/` contains the separate R implementation. Examples exercise
+both kinds of code on synthetic inputs. Shared schemas and templates describe
+results and provenance. Tests, evaluation tooling and [multi-step workflow
+guides](../workflows/README.md) live in the source repository.
 
-Skills define triggers, essential inputs, decisions and evidence gates. Supporting material loads on demand. A skill remains a single source of truth; catalogs summarize it rather than maintaining copies. Personas assign review responsibilities, while workflows order those responsibilities and pass concrete artifacts. Neither file type creates a process or grants permissions.
+| Source | Discovery | Distribution |
+|---|---|---|
+| [Seven core skills](../README.md#core-skills) | Project `.agents/skills/` | All three ZIPs |
+| `optional-skills/` | Explicit installation of selected folders | All-skills and toolkit ZIPs |
+| [Maintainer skill](maintainers/bioinformatics-skill-authoring/SKILL.md) | Explicit installation | All-skills and toolkit ZIPs |
 
-The Python layer makes scoped assertions about inputs and synthetic analyses.
-NumPy/pandas support count/design and identity gates, SciPy performs Fisher/BH
-ORA, and COBRApy/GLPK performs constraint-based optimization. Separate pinned
-R/Bioconductor scripts execute DESeq2 and edgeR; the original Python RNA-seq
-example remains readiness-only. MOFA2/SNF and a supervised integration model are
-not implemented by the cross-view baseline. PyYAML parses metadata, jsonschema
-checks artifact structure and pytest verifies declared fixtures. Tool versions
-and actual runtime evidence must be captured per run.
+The toolkit ZIP adds installable Python source, R recipes, examples, schemas
+and templates. Release assets are generated from the tagged source.
+[Installation](../INSTALL.md).
 
-Eight JSON Schema Draft 2020-12 contracts under `schemas/` cover research
-specifications, datasets, runs, validation, claims, methods, handoffs and
-validator reports. Templates are unexecuted examples, not evidence. Optional
-source fields avoid fabricated accessions for synthetic data. Schema validation
-does not authenticate files or establish legal access or scientific validity.
+## Optional skills
 
-A failed gate stops dependent stages. Independent stages can continue. Recovery produces a new run and a recorded change rather than silently replacing inputs or results. Only a fully evidenced claim may reach a report, and expert review requirements survive successful software tests.
+| Skill | Responsibility |
+|---|---|
+| [Research specification](../optional-skills/research-specification/SKILL.md) | Define the question, unit, estimand and acceptance gates before analysis. |
+| [Research task decomposition](../optional-skills/research-task-decomposition/SKILL.md) | Order tasks by dependencies and set evidence gates and resource limits. |
+| [Scientific agent orchestration](../optional-skills/scientific-agent-orchestration/SKILL.md) | Assign ownership and review dependencies across scientific tasks. |
+| [Scientific context engineering](../optional-skills/scientific-context-engineering/SKILL.md) | Prepare dataset context, assumptions and handoffs. |
+| [Scientific debugging](../optional-skills/scientific-debugging/SKILL.md) | Reproduce failures, preserve evidence and test a valid control. |
+| [Scientific prompt engineering](../optional-skills/scientific-prompt-engineering/SKILL.md) | Specify evidence, extraction, abstention and measurable checks. |
+| [Source-grounded reasoning](../optional-skills/source-grounded-scientific-reasoning/SKILL.md) | Check claims against sources and identify what stronger conclusions require. |
+| [Verification before claims](../optional-skills/verification-before-scientific-claims/SKILL.md) | Audit whether the artifacts and methods support a proposed claim. |
+| [Reproducibility audit](../optional-skills/research-reproducibility-audit/SKILL.md) | Reproduce a result from exact inputs in a clean output directory. |
 
-The collection contains seven domain skills and ten foundation/maintainer
-instruction workflows. The universal ZIP curates scientific source, recipes,
-schemas, templates and essential user documentation. Development tests, raw
-evaluation traces and historical audit records remain outside the ZIP.
-The evaluation harness is a separate surface and does not run automatically
-when a skill is installed. No model provider is required for direct Python/R use.
+## Reporting depth
 
-See [scientific evidence](scientific-evidence.md),
-[development transparency](development-and-ai-assistance.md),
-[host compatibility](agent-host-compatibility.md) and the
-[technical walkthrough](maintainer-technical-walkthrough.md). The implementation
-status records actual execution; the roadmap records deferred work. All skills
-remain experimental, with independent human review incomplete.
+Each skill has one workflow with the same scientific gates throughout. For a
+bounded inspection (formerly QUICK), report essential checks and blockers in
+the answer without requiring extra artifacts. For executed or reproducible
+work (formerly FULL), record commands, inputs and hashes, versions, parameters,
+exclusions, actual outputs and limitations. Use an explicit handoff when work
+spans stages. Preserve input, identity, design and evidence checks at either
+depth, including independent replication, confounding, censoring and patient
+leakage where applicable. Replicate minima supply no power guarantee.
+
+Record a failed gate with its reason. Missing prerequisites block dependent
+analysis. Report computations and assessments that never executed as
+`NOT_RUN`. [Evidence and limitations](evidence-and-limitations.md).

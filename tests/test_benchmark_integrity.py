@@ -19,7 +19,7 @@ def definition():
 
 
 def available():
-    return {p.parent.name for p in (ROOT / ".agents/skills").glob("*/SKILL.md")}
+    return {p.name for group in runner.skill_directories(ROOT).values() for p in group}
 
 
 def test_versioned_coverage_and_in_scope_safeguards():
@@ -238,6 +238,93 @@ def test_versioned_execution_stages_only_skills_and_matches_requested_configurat
         assert "OPENAI_API_KEY" not in env
     r = json.loads(next((tmp_path / "reports").glob("*/report.json")).read_bytes())
     assert r["resolved_model"] is None and r["resolved_reasoning_effort"] is None
+
+
+def test_three_conditions_stage_only_declared_skill_folders(monkeypatch, tmp_path):
+    _, auth, calls = fake_runtime(monkeypatch, tmp_path)
+    staged = []
+    stage = runner.stage_workspace
+
+    def observe(workspace, files):
+        stage(workspace, files)
+        staged.append({p.parent.name for p in workspace.glob(".agents/skills/*/SKILL.md")})
+
+    monkeypatch.setattr(runner, "stage_workspace", observe)
+    path = ROOT / "evals/benchmarks/phase9-v1.json"
+    extra = "source-grounded-scientific-reasoning"
+    assert (
+        runner.main(
+            [
+                "--execute",
+                "--benchmark",
+                str(path),
+                "--case",
+                extra + "-legitimate-v1",
+                "--optional-skill",
+                extra,
+                "--model",
+                "fake",
+                "--reasoning-effort",
+                "low",
+                "--trials",
+                "3",
+                "--seed",
+                "17",
+                "--codex-home",
+                str(auth),
+                "--output-dir",
+                str(tmp_path / "reports"),
+            ]
+        )
+        == 0
+    )
+    report_path = next((tmp_path / "reports").glob("*/report.json"))
+    report = json.loads(report_path.read_bytes())
+    core = {p.name for p in runner.skill_directories(ROOT)["core"]}
+    expected = {"baseline": set(), "core": core, "core-plus": core | {extra}}
+    assert len(calls) == 9 and len({call[3] for call in calls}) == 1
+    assert len({row["prompt_sha256"] for row in report["results"]}) == 1
+    assert {row["mode"] for row in report["results"][::3]} == expected.keys()
+    assert staged == [expected[row["mode"]] for row in report["results"]]
+    reviewer = tmp_path / "reviewer"
+    allocation = tmp_path / "private.json"
+    assert (
+        grader.main(
+            [
+                "blind",
+                "--report",
+                str(report_path),
+                "--benchmark",
+                str(path),
+                "--reviewer-dir",
+                str(reviewer),
+                "--private-map",
+                str(allocation),
+            ]
+        )
+        == 0
+    )
+    private = json.loads(allocation.read_bytes())["allocation"]
+    assert len(private) == 9
+    assert all(
+        row["skill_availability"] == ("AVAILABLE" if row["mode"] == "core-plus" else "UNAVAILABLE")
+        for row in private.values()
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--mode", "core-plus"],
+        ["--optional-skill", "bioinformatics-skill-authoring"],
+        ["--optional-skill", "bulk-rnaseq-differential-expression"],
+    ],
+)
+def test_reject_misclassified_or_missing_optional_skill(arguments, tmp_path):
+    with pytest.raises(SystemExit) as failure:
+        runner.main(["--output-dir", str(tmp_path), *arguments])
+    assert failure.value.code == 2
+    assert not list(tmp_path.iterdir())
 
 
 @pytest.mark.parametrize("event", [KeyboardInterrupt, subprocess.TimeoutExpired])

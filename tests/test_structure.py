@@ -1,11 +1,11 @@
-import importlib.util
 from pathlib import Path
+import sys
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("validator", ROOT / "scripts/validate_skills.py")
-v = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(v)
+sys.path.insert(0, str(ROOT / "scripts"))
+import validate_skills as v  # noqa: E402
+from skill_inventory import skill_directories  # noqa: E402
 
 
 def skill(tmp_path, front, body="Instructions"):
@@ -46,7 +46,12 @@ def test_missing_link(tmp_path):
 
 def test_repo_structure():
     count, errors = v.validate()
-    assert count >= 13
+    assert count == 17
+    assert {key: len(paths) for key, paths in skill_directories(ROOT).items()} == {
+        "core": 7,
+        "optional": 9,
+        "maintainer": 1,
+    }
     assert errors == []
 
 
@@ -64,7 +69,7 @@ def test_trigger_cases_cover_each_skill_without_fabricated_runs():
 
     cases = json.loads((ROOT / "evals/cases/triggers.json").read_text())
     cases += json.loads((ROOT / "evals/cases/phase3-triggers.json").read_text())
-    names = {p.parent.name for p in (ROOT / ".agents/skills").glob("*/SKILL.md")}
+    names = {p.name for group in skill_directories(ROOT).values() for p in group}
     assert {c["skill"] for c in cases} == names
     assert len({c["id"] for c in cases}) == len(cases)
     for name in names:

@@ -7,12 +7,21 @@ metadata:
 
 # Genome-scale metabolic modeling
 
-## Execution modes
+## Requirements
 
-Use QUICK for bounded questions and FULL for explicitly requested reproducible
-work. Follow the [mode policy](references/modes.md). Named output lists below
-apply to FULL execution when relevant. Essential safeguards apply in both modes.
+Use these instructions to review modeling assumptions. Executing FBA, pFBA or
+FVA requires COBRApy, a working solver such as GLPK and a licensed model with
+declared medium and objective. The optional Python toolkit provides a
+feasibility validator and synthetic examples.
 
+If a required tool or input is missing, stop the affected computation and
+report the blocker. Run recipe commands from the repository or toolkit
+root after installing their dependencies.
+
+For a bounded question (formerly QUICK), report the relevant checks and blockers
+in the answer. For executed or reproducible work (formerly FULL), preserve inputs
+and record commands, versions, hashes, parameters and limitations. Apply the same
+scientific gates in either scope.
 
 ## Required inputs and preflight
 Require model file/version/license and organism/strain, compartments and identifiers, objective and direction, medium/exchange definitions, flux units, solver availability and the biological question. Preserve the original model and record every constraint change. SBML/FBC describes constraint information; syntactically readable SBML does not prove biochemical validity. Large FVA/knockout screens need bounded parallelism and runtime estimates; start with a tiny solver smoke test.

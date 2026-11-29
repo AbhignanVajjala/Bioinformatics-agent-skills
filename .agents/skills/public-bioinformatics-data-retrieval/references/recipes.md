@@ -1,8 +1,6 @@
 # Public bioinformatics data retrieval recipes
 
-The universal ZIP includes these executable recipes and shared resources.
-Keep the entire extraction and install the documented toolkit dependencies.
-Copying only .agents/skills supplies instructions without executable dependencies.
+Use the toolkit or repository to run these commands.
 
 | Input type | Scientific question | Appropriate method | Required software | Expected result | Major failure conditions |
 |---|---|---|---|---|---|

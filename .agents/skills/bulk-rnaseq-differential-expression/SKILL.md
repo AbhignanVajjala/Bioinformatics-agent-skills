@@ -7,18 +7,27 @@ metadata:
 
 # Bulk RNA-seq differential expression
 
-## Execution modes
+## Requirements
 
-Use QUICK for bounded questions and FULL for explicitly requested reproducible
-work. Follow the [mode policy](references/modes.md). Named output lists below
-apply to FULL execution when relevant. Essential safeguards apply in both modes.
+Use these instructions to plan a design and identify blockers. The optional
+Python toolkit checks readiness. Count-model fitting requires R and the
+selected Bioconductor package, plus verified gene counts and sample metadata.
+Start with the pinned DESeq2 or edgeR environment for the bundled recipes.
 
+If a required tool or input is missing, stop the affected computation and
+report the blocker. Run recipe commands from the repository or toolkit
+root after installing their dependencies.
+
+For a bounded question (formerly QUICK), report the relevant checks and blockers
+in the answer. For executed or reproducible work (formerly FULL), preserve inputs
+and record commands, versions, hashes, parameters and limitations. Apply the same
+scientific gates in either scope.
 
 ## Required inputs and preflight
 Require organism/taxonomy, tissue/material, count-generation method, gene/reference annotation version, gene-by-sample matrix, sample-to-subject metadata, biological conditions, covariates/batches, independent replicate structure and intended contrast. Preserve raw inputs and pseudonymize identifiers before logs. Check local storage and R/Bioconductor availability before promising DE; the bundled Python demonstration performs readiness/QC, not DESeq2.
 
 ## Method selection
-In QUICK and FULL, validate required scalar declarations and optional parameter
+Validate required scalar declarations and optional parameter
 types, reject duplicate configuration keys/metadata columns, and preserve all
 categorical identifiers exactly. Numeric-looking IDs are text, not quantities.
 Reject Boolean counts and malformed table widths before fitting. Generic count
@@ -65,5 +74,4 @@ Positive: six independently sampled bulk libraries, three per condition, balance
 Read [method notes](references/methods.md) for authoritative source targets and qualifications.
 For optional full-repository R execution, read [recipes](references/recipes.md),
 the [input contract](references/input-contract.md) and
-[troubleshooting](references/troubleshooting.md). Consult the development status
-for actual pinned DESeq2 and edgeR execution evidence.
+[troubleshooting](references/troubleshooting.md).

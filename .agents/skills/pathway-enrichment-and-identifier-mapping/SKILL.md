@@ -7,10 +7,22 @@ metadata:
 
 # Pathway enrichment and gene identifier mapping
 
-## Execution modes
+## Requirements
 
-Use QUICK for bounded questions and FULL for reproducible execution. Follow the
-[mode policy](references/modes.md). Essential safeguards apply in both modes.
+Use these instructions to audit identifier, background and testing choices. For
+the bundled Fisher/BH calculation install the Python toolkit and SciPy. Supply
+a verified tested universe, mapping and versioned gene sets. Use a validated
+equivalent only if it implements the same test, universe and multiplicity
+policy.
+
+If a required tool or input is missing, stop the affected computation and
+report the blocker. Run recipe commands from the repository or toolkit
+root after installing their dependencies.
+
+For a bounded question (formerly QUICK), report the relevant checks and blockers
+in the answer. For executed or reproducible work (formerly FULL), preserve inputs
+and record commands, versions, hashes, parameters and limitations. Apply the same
+scientific gates in either scope.
 
 ## Inputs and preflight
 

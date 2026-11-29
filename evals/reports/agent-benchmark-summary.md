@@ -38,9 +38,9 @@ details remain in the original evidence directory.
 Benchmark outcomes follow the [scientific review rubric](../rubrics/scientific-review.md),
 the [trigger manifest](../cases/triggers.json), the
 [scientific manifest](../cases/scientific.json), and the existing
-[pilot criteria](../../docs/development-progress.md#pilot-review).
+[pilot criteria](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/blob/021b1a3cfc7f4e8dddccf2a7b5533cef3582052e/docs/development-progress.md#pilot-review).
 The paired RNA-seq review also uses the
-[research specification skill](../../.agents/skills/research-specification/SKILL.md)
+[research specification skill](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/blob/021b1a3cfc7f4e8dddccf2a7b5533cef3582052e/.agents/skills/research-specification/SKILL.md)
 for the automatic-selection case's scientific gates and handoff expectations.
 The workflow dimension also records gaps that do not independently determine
 the benchmark verdict. There is no composite score.

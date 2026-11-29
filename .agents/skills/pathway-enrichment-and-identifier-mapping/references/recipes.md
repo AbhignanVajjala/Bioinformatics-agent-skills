@@ -1,8 +1,6 @@
 # Pathway enrichment and gene identifier mapping recipes
 
-The universal ZIP includes these executable recipes and shared resources.
-Keep the entire extraction and install the documented toolkit dependencies.
-Copying only .agents/skills supplies instructions without executable dependencies.
+Use the toolkit or repository to run these commands.
 
 | Input type | Scientific question | Appropriate method | Required software | Expected result | Major failure conditions |
 |---|---|---|---|---|---|
@@ -10,7 +8,7 @@ Copying only .agents/skills supplies instructions without executable dependencie
 
 Python, pandas and SciPy 1.15.3 Fisher exact/BH functions.
 
-For the synthetic pseudobulk, ORA and format baseline, run from the repository or complete universal extraction:
+For the synthetic pseudobulk, ORA and format baseline, run from the repository or toolkit extraction:
 
 ```text
 python examples/expanded/run.py --output new-expanded-output

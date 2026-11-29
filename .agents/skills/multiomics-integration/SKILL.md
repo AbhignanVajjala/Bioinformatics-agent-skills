@@ -7,18 +7,27 @@ metadata:
 
 # Multi-omics integration
 
-## Execution modes
+## Requirements
 
-Use QUICK for bounded questions and FULL for explicitly requested reproducible
-work. Follow the [mode policy](references/modes.md). Named output lists below
-apply to FULL execution when relevant. Essential safeguards apply in both modes.
+Use these instructions to plan integration and audit identities and units. The
+optional toolkit's descriptive cross-view baseline uses NumPy and pandas. Other
+methods require the corresponding statistical software and diagnostics. Supply
+matched assays and verified specimen mappings before analysis.
 
+If a required tool or input is missing, stop the affected computation and
+report the blocker. Run recipe commands from the repository or toolkit
+root after installing their dependencies.
+
+For a bounded question (formerly QUICK), report the relevant checks and blockers
+in the answer. For executed or reproducible work (formerly FULL), preserve inputs
+and record commands, versions, hashes, parameters and limitations. Apply the same
+scientific gates in either scope.
 
 ## Required inputs and preflight
 Require each modality's feature-by-sample table, assay/units, organism, specimen/timepoint and subject mapping, reference/feature namespaces, QC/missingness information, batch/covariates and research objective. Identify which labels are outcomes, which are covariates, and whether repeated specimens belong to one subject. Verify access permits any planned transfer; keep patient data local unless authorized. Estimate matrix memory and sample-to-feature ratio before selecting a model.
 
 ## Method selection
-In QUICK and FULL, reject missing/blank declarations, duplicate metadata columns,
+Reject missing/blank declarations, duplicate metadata columns,
 ambiguous identifiers and empty feature maps through controlled validation errors.
 Do not coerce or trim identifiers to manufacture matches. Numerical success
 requires reliable intermediate calculations, not merely finite final output.

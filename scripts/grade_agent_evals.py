@@ -14,8 +14,15 @@ import json
 from pathlib import Path
 import re
 
-from agent_benchmark import blinded_export, decode_json, grade_record, load_definition
-from run_agent_evals import ROOT, actions_in_stream, digest, load_inputs
+from agent_benchmark import blinded_export, decode_json, fingerprint, grade_record, load_definition
+from run_agent_evals import (
+    COMPARISON_MODES,
+    ROOT,
+    actions_in_stream,
+    condition_catalog,
+    digest,
+    load_inputs,
+)
 
 
 def write_new(path, value):
@@ -48,6 +55,10 @@ def main(argv=None):
                 args.benchmark, {p.parent.name for p in skills if p.name == "SKILL.md"}
             )
             report = decode_json(args.report.read_bytes())
+            if any(row["mode"] in COMPARISON_MODES[1:] for row in report["results"]) and (
+                report["configuration_sha256"] != fingerprint(report["configuration"])
+            ):
+                raise ValueError("Saved comparison configuration does not verify")
             case_map = {case["id"]: case for case in definition["cases"]}
             if report["input_hashes"].get("benchmark_definition") != source_hash or report[
                 "skill_hashes"
@@ -78,8 +89,8 @@ def main(argv=None):
                     folder / "events.jsonl",
                     folder / "response.txt",
                     command[command.index("--cd") + 1],
-                    skills,
-                    skills_enabled=row["mode"] == "skills",
+                    condition_catalog(skills, row["mode"], report.get("configuration", {})),
+                    skills_enabled=row["mode"] != "baseline",
                 )
                 if "problem" in parsed or parsed["thread_id"] != row["thread_id"]:
                     raise ValueError("Trace does not establish completed execution")

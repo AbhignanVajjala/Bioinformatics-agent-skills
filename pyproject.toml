@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bioinformatics-agent-skills"
-version = "0.2.7"
+version = "0.3.0"
 maintainers = [{name = "Abhignan Vajjala"}]
 description = "Experimental scientific agent skills and executable readiness gates"
 requires-python = ">=3.11"
@@ -13,7 +13,10 @@ dependencies = ["PyYAML==6.0.2", "jsonschema==4.23.0", "rfc3339-validator==0.1.4
 
 [project.optional-dependencies]
 dev = ["pytest==8.3.5", "ruff==0.11.13", "setuptools==80.9.0"]
-examples = ["matplotlib==3.10.3", "scipy==1.15.3", "cobra==0.29.1"]
+enrichment = ["scipy==1.15.3"]
+plots = ["matplotlib==3.10.3"]
+metabolic = ["cobra==0.29.1"]
+examples = ["bioinformatics-agent-skills[enrichment,plots,metabolic]"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

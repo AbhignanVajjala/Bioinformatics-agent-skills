@@ -7,7 +7,7 @@ installing COBRApy 0.29.1, GLPK and the example dependencies:
 python examples/domain-recipes/run.py metabolic --output new-metabolic-output
 ```
 
-The single universal ZIP includes this implementation and its dependency manifest; install scientific dependencies explicitly.
+Install the optional metabolic dependencies before executing this example.
 
 | Input type | Question | Method | Software | Expected result | Failure conditions |
 |---|---|---|---|---|---|

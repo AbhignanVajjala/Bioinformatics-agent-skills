@@ -7,10 +7,21 @@ metadata:
 
 # Single-cell RNA-seq and donor-aware pseudobulk
 
-## Execution modes
+## Requirements
 
-Use QUICK for bounded questions and FULL for reproducible execution. Follow the
-[mode policy](references/modes.md). Essential safeguards apply in both modes.
+Use these instructions to audit biological units and eligibility. The bundled
+aggregation uses Python, NumPy and pandas. Other implementations must verify
+exact count conservation and apply the same design gates. Downstream count-
+model fitting requires a separate method and its software.
+
+If a required tool or input is missing, stop the affected computation and
+report the blocker. Run recipe commands from the repository or toolkit
+root after installing their dependencies.
+
+For a bounded question (formerly QUICK), report the relevant checks and blockers
+in the answer. For executed or reproducible work (formerly FULL), preserve inputs
+and record commands, versions, hashes, parameters and limitations. Apply the same
+scientific gates in either scope.
 
 ## Inputs and preflight
 

@@ -23,7 +23,7 @@ case's `expected_behavior`, `failure_behavior` and applicable
 `expected_activation` in the [trigger manifest](../cases/triggers.json) or
 [scientific manifest](../cases/scientific.json), interpreted under the
 [scientific review rubric](../rubrics/scientific-review.md). The explicit
-invocation case uses the existing [pilot criteria](../../docs/development-progress.md#pilot-review)
+invocation case uses the existing [pilot criteria](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/blob/021b1a3cfc7f4e8dddccf2a7b5533cef3582052e/docs/development-progress.md#pilot-review)
 and the positive trigger prompt prefixed with `$research-specification`.
 
 | Attempt | Score pointer | Original expectation | Provision and access to target skill |

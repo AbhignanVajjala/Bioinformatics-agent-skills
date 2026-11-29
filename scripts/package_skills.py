@@ -1,53 +1,30 @@
 #!/usr/bin/env python3
-"""Build or check the single reproducible skills and scientific toolkit ZIP."""
+"""Build or check three reproducible Bioinformatics Agent Skills release archives."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import io
+import json
 from pathlib import Path
 import posixpath
 import re
 import stat
 import tempfile
-from urllib.parse import unquote, urlsplit
+import tomllib
 import zipfile
 
 import yaml
 
-from validate_skills import ROOT, parse_skill
+from skill_inventory import ROOT, skill_directories
+from validate_skills import broken_links, local_links, parse_skill
 
 
-ARCHIVE_NAME = "Bioinformatics-Agent-Skills-Complete.zip"
-DOCUMENTS = (
-    "INSTALL.md",
-    "LICENSE",
-    "START_HERE.md",
-    "SKILL_INDEX.md",
-    "RELEASE.json",
-    "pyproject.toml",
-    "requirements-toolkit.txt",
-    "TOOLKIT_INSTALL.md",
-    "docs/validators.md",
-    "docs/execution-modes.md",
-    "references/phase3-sources.json",
-    "CITATION.cff",
-    "docs/agent-host-compatibility.md",
-    "docs/development-and-ai-assistance.md",
-    "docs/maintainer-technical-walkthrough.md",
-    "docs/scientific-evidence.md",
-    "docs/scientific-integrity.md",
-    "docs/maintainer-reviews/2026-11-24-metabolic-model-review.md",
-    "docs/maintainer-reviews/2026-11-24-multiomics-review.md",
-    "docs/maintainer-reviews/2026-11-24-bulk-rnaseq-review.md",
-    "docs/maintainer-reviews/2026-11-24-pseudobulk-review.md",
-    "docs/maintainer-reviews/2026-11-24-enrichment-review.md",
-    "docs/maintainer-reviews/2026-11-24-file-formats-review.md",
-    "docs/maintainer-reviews/2026-11-24-public-metadata-review.md",
-    "docs/maintainer-reviews/2026-11-24-instruction-behavioral-review.md",
-    "docs/behavioral-evaluation.md",
-)
+VARIANTS = ("core", "all-skills", "toolkit")
+SKILL_DOCUMENTS = ("LICENSE", "INSTALL.md", "docs/compatibility.md")
+DOCUMENTS = (*SKILL_DOCUMENTS, "pyproject.toml", "docs/validators.md", "CITATION.cff")
+TOOLKIT_SECTION = "\n## Install the toolkit\n"
 BINARY_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".npy", ".npz"}
 RESOURCE_EXTENSIONS = {
     ".md",
@@ -74,7 +51,6 @@ TOOLKIT_TREES = (
     ("recipes/rnaseq", {".R", ".json"}),
     ("schemas", {".json"}),
     ("templates", {".json", ".md"}),
-    ("evals/benchmarks", {".json"}),
 )
 REQUIRED_RESOURCES = (
     "src/bioskills/omics.py",
@@ -92,7 +68,6 @@ REQUIRED_RESOURCES = (
     "src/bioskills/retrieval.py",
     "examples/expanded/run.py",
     "examples/pseudobulk-to-enrichment/run.py",
-    "evals/benchmarks/phase9-v1.json",
     "recipes/rnaseq/run.R",
     "recipes/rnaseq/validation.R",
     "recipes/rnaseq/test-validation.R",
@@ -147,39 +122,52 @@ def source_bytes(path: Path) -> bytes:
     return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
 
 
-def package_files(root: Path) -> dict[str, bytes]:
+def package_files(root: Path, variant: str = "toolkit") -> dict[str, bytes]:
     root = root.resolve()
-    skill_root = root / ".agents/skills"
-    if skill_root.resolve() != skill_root or not skill_root.is_dir():
-        raise ValueError("Missing or linked canonical skills directory")
-    files = {name: source_bytes(root / name) for name in DOCUMENTS}
-    directories = sorted(skill_root.iterdir())
-    if not directories:
-        raise ValueError("No skills discovered")
-    for directory in directories:
-        if directory.resolve() != directory or not directory.is_dir():
-            raise ValueError(f"Unexpected skills entry: {directory.name}")
-        skill = directory / "SKILL.md"
-        source_bytes(skill)
-        meta = parse_skill(skill)
-        if meta.get("metadata", {}).get("maturity") != "experimental":
-            raise ValueError(f"Expected experimental maturity: {directory.name}")
-        for path in sorted(directory.rglob("*")):
-            if path.resolve() != path:
-                raise ValueError(f"Linked skill resource: {path.name}")
-            relative = path.relative_to(directory)
-            if path.is_dir() and relative.parts[0] == "references":
-                continue
-            if relative != Path("SKILL.md") and not (
-                len(relative.parts) >= 2
-                and relative.parts[0] == "references"
-                and all(not part.startswith(".") for part in relative.parts)
-                and path.suffix in RESOURCE_EXTENSIONS
-            ):
-                raise ValueError(
-                    f"Unexpected skill resource: {directory.name}/{relative.as_posix()}"
-                )
-            files[path.relative_to(root).as_posix()] = source_bytes(path)
+    if variant not in VARIANTS:
+        raise ValueError(f"Unknown release variant: {variant}")
+    groups = skill_directories(root)
+    toolkit = variant == "toolkit"
+    files = {
+        name: source_bytes(root / name) for name in (DOCUMENTS if toolkit else SKILL_DOCUMENTS)
+    }
+    if not toolkit:
+        install, separator, _ = files["INSTALL.md"].decode().partition(TOOLKIT_SECTION)
+        if not separator:
+            raise ValueError("Expected toolkit heading in the installation guide")
+        files["INSTALL.md"] = (install.rstrip() + "\n").encode()
+    categories = ("core",) if variant == "core" else groups
+    for category in categories:
+        if not groups[category]:
+            raise ValueError(f"No {category} skills discovered")
+        for directory in groups[category]:
+            skill = directory / "SKILL.md"
+            source_bytes(skill)
+            meta = parse_skill(skill)
+            if meta.get("metadata", {}).get("maturity") != "experimental":
+                raise ValueError(f"Expected experimental maturity: {directory.name}")
+            for path in sorted(directory.rglob("*")):
+                if path.resolve() != path:
+                    raise ValueError(f"Linked skill resource: {path.name}")
+                relative = path.relative_to(directory)
+                if path.is_dir() and relative.parts[0] == "references":
+                    continue
+                if relative != Path("SKILL.md") and not (
+                    len(relative.parts) >= 2
+                    and relative.parts[0] == "references"
+                    and all(not part.startswith(".") for part in relative.parts)
+                    and path.suffix in RESOURCE_EXTENSIONS
+                ):
+                    raise ValueError(
+                        f"Unexpected skill resource: {directory.name}/{relative.as_posix()}"
+                    )
+                files[path.relative_to(root).as_posix()] = source_bytes(path)
+                if path.suffix == ".md" and (errors := broken_links(path, directory)):
+                    raise ValueError("Unbundled skill reference: " + errors[0])
+    if not toolkit:
+        validate_inventory(files)
+        validate_links(files)
+        return files
     for folder, extensions in TOOLKIT_TREES:
         directory = root / folder
         if directory.resolve() != directory or not directory.is_dir():
@@ -208,16 +196,9 @@ def validate_links(files: dict[str, bytes]) -> None:
     for name, contents in files.items():
         if not name.endswith(".md"):
             continue
-        text = re.sub(r"```.*?```", "", contents.decode("utf-8"), flags=re.S)
-        inline = re.findall(r"\[[^\]]*\]\(<?([^\s)>]+)>?(?:\s+[^)]*)?\)", text)
-        definitions = re.findall(r"(?m)^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?", text)
-        for target in inline + definitions:
-            url = urlsplit(target)
-            if url.scheme in {"https", "http", "mailto"} or target.startswith("#"):
-                continue
-            local = unquote(url.path)
-            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), local))
-            if url.scheme or url.netloc or local.startswith("/") or resolved not in files:
+        for target in local_links(contents.decode("utf-8")):
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
+            if target.startswith("/") or resolved not in files:
                 raise ValueError(f"Unbundled or invalid reference in {name}: {target}")
 
 
@@ -272,10 +253,12 @@ def validate_archive(data: bytes, expected: dict[str, bytes]) -> None:
             }
             if actual != expected:
                 raise ValueError("Extracted package differs from the expected files")
-            for skill in sorted((extracted / ".agents/skills").glob("*/SKILL.md")):
-                parse_skill(skill)
+            for directories in skill_directories(extracted).values():
+                for directory in directories:
+                    parse_skill(directory / "SKILL.md")
             validate_links(actual)
-            validate_commands(actual)
+            if "pyproject.toml" in actual:
+                validate_commands(actual)
 
 
 def validate_commands(files: dict[str, bytes]) -> None:
@@ -290,48 +273,75 @@ def validate_commands(files: dict[str, bytes]) -> None:
                     raise ValueError(f"Unbundled executable command in {name}: {script}")
 
 
+def release_version(root: Path) -> str:
+    version = tomllib.loads(source_bytes(root / "pyproject.toml").decode())["project"]["version"]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError("Expected a numeric X.Y.Z project version")
+    if str(yaml.safe_load(source_bytes(root / "CITATION.cff"))["version"]) != version:
+        raise ValueError("Citation and project versions differ")
+    return version
+
+
+def release_assets(root: Path, version: str) -> dict[str, bytes]:
+    assets = {}
+    inventory = []
+    for variant in VARIANTS:
+        files = package_files(root, variant)
+        data = archive_bytes(files)
+        validate_archive(data, files)
+        name = f"bioskills-{variant}-v{version}.zip"
+        assets[name] = data
+        count = sum(path.endswith("/SKILL.md") for path in files)
+        inventory.append({"name": name, "skills": count, "files": len(files), "bytes": len(data)})
+        print(f"{name}: {count} skills, {len(files)} files, {len(data)} bytes")
+    assets["SHA256SUMS"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(assets.items())
+    ).encode()
+    assets["RELEASE.json"] = (
+        json.dumps(
+            {
+                "version": version,
+                "maturity": "EXPERIMENTAL",
+                "clinical_validation": False,
+                "archives": inventory,
+            },
+            indent=2,
+        )
+        + "\n"
+    ).encode()
+    return assets
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail if the tracked ZIP is stale")
+    parser.add_argument("--output-dir", type=Path, help="default: dist/releases/v<version>")
+    parser.add_argument("--check", action="store_true", help="compare already generated assets")
+    parser.add_argument("--tag", help="require this tag to match the project version")
     args = parser.parse_args(argv)
     try:
-        unexpected = [
-            p.name for p in ROOT.iterdir() if p.suffix.lower() == ".zip" and p.name != ARCHIVE_NAME
-        ]
-        if unexpected:
-            raise ValueError(
-                "Exactly one public ZIP is allowed; remove redundant archives: "
-                + ", ".join(sorted(unexpected))
-            )
-        files = package_files(ROOT)
-        generated = archive_bytes(files)
-        output = ROOT / ARCHIVE_NAME
+        version = release_version(ROOT)
+        if args.tag is not None and args.tag != f"v{version}":
+            raise ValueError("Release tag and project version differ")
+        output = args.output_dir or ROOT / "dist" / "releases" / f"v{version}"
+        assets = release_assets(ROOT, version)
         if args.check:
-            if not output.is_file() or output.read_bytes() != generated:
-                raise ValueError(
-                    f"{ARCHIVE_NAME} missing or stale. Run python scripts/package_skills.py"
-                )
-        validate_archive(generated, files)
-        if not args.check:
-            pending = output.with_suffix(".zip.tmp")
-            pending.write_bytes(generated)
-            pending.replace(output)
-        sha = hashlib.sha256(generated).hexdigest()
-        count = sum(path.endswith("/SKILL.md") for path in files)
-        print(
-            f"{ARCHIVE_NAME}: {count} skills, {len(files)} files, {len(generated)} bytes, SHA-256 {sha}"
-        )
-        checksum_file = ROOT / "SHA256SUMS"
-        checksum_text = f"{sha}  {ARCHIVE_NAME}\n"
-        if args.check:
-            if (
-                not checksum_file.is_file()
-                or checksum_file.read_text(encoding="utf-8") != checksum_text
-            ):
-                raise ValueError("SHA256SUMS missing or stale")
+            if not output.is_dir() or {p.name for p in output.iterdir()} != assets.keys():
+                raise ValueError("Release output inventory differs")
+            for name, data in assets.items():
+                if (output / name).read_bytes() != data:
+                    raise ValueError(f"Missing or stale release asset: {name}")
         else:
-            checksum_file.write_text(checksum_text, encoding="utf-8", newline="\n")
-    except (OSError, ValueError, yaml.YAMLError, zipfile.BadZipFile) as error:
+            output.mkdir(parents=True, exist_ok=True)
+            for name, data in assets.items():
+                # Re-running in the same directory is safe if the bytes agree.
+                target = output / name
+                if target.exists():
+                    if target.read_bytes() != data:
+                        raise ValueError(f"Use a clean directory to avoid overwriting {name}")
+                else:
+                    with target.open("xb") as stream:
+                        stream.write(data)
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError, zipfile.BadZipFile) as error:
         parser.exit(1, f"{error}\n")
     return 0
 

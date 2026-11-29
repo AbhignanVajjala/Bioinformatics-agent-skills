@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- Default discovery now exposes seven core bioinformatics skills. The nine
+  research skills and skill-authoring skill retain their names and are
+  available for explicit installation from their new source directories.
+- Consolidate installation and public documentation. Each skill uses one
+  workflow with reporting depth matched to the task.
+- Generate core, all-skills and toolkit ZIPs and checksums for GitHub Releases.
+  Existing universal ZIP installations can follow the upgrade steps in INSTALL.md.
+  The Python package, validator commands and R recipe paths are unchanged.
+- Add offline evaluation plans for baseline, core and core plus selected
+  research skills. Historical evidence and scientific criteria are preserved.
+
 ## 0.2.7 — instruction and behavioral evidence integrity (2026-11-24)
 
 Refines four instruction skills for specific evidence gaps, extraction missingness,
@@ -103,9 +116,8 @@ SHA256SUMS. Toolkit dependencies require Python 3.12 and optional pinned R.
 The validator report adds a new schema without changing the seven existing
 artifact contracts.
 
-See docs/phase3-status.md for executed scope, unresolved dependencies and
-unfinished additional domains. This experimental release has no clinical
-validation. Publication and CI state are recorded in implementation status.
+See the [historical status](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/blob/021b1a3cfc7f4e8dddccf2a7b5533cef3582052e/docs/phase3-status.md)
+for executed scope, unresolved dependencies and unfinished additional domains.
 
 ## 0.1.0 — unreleased
 

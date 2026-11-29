@@ -1,5 +1,11 @@
 # Implementation status
 
+The 0.3.1 audit reran the pre-refactor, released 0.3.0 and corrected suites
+on Windows. They passed 603, 610 and 611 tests respectively, with five skips
+and zero failures in each run. Clean source and archive installations, all
+17 isolated skill copies, a legacy upgrade rehearsal and the synthetic
+matched-assay example were checked. Live agent comparisons remain NOT_RUN.
+
 The 0.3.0 refactor was checked on Windows with Python 3.12.10. The baseline
 had **603 passes, five skips and zero failures**. The refactored suite had
 **610 passes, the same five skips and zero failures**, with two expected

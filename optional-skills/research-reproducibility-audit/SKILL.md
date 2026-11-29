@@ -11,10 +11,10 @@ metadata:
 
 This is an instruction-only skill.
 
-For a bounded question (formerly QUICK), report the relevant checks and blockers
-in the answer. For executed or reproducible work (formerly FULL), preserve inputs
-and record commands, versions, hashes, parameters and limitations. Apply the same
-scientific gates in either scope.
+For a bounded question (QUICK), report relevant checks and blockers in the answer.
+Write files only if requested or needed for execution. For reproducible work (FULL),
+preserve inputs and record commands, versions, hashes, parameters, exclusions and outputs.
+Produce the named outputs only when relevant. Apply the same scientific gates at either depth.
 
 ## Inputs and preflight
 Require source revision or source hashes, original input manifests, environment/lockfiles, parameter sets, seeds, actual commands, output artifacts and exclusions. Check data/software licenses and access permissions before arranging a rerun. Do not retrieve controlled data or expose credentials merely to complete an audit.

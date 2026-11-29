@@ -17,6 +17,14 @@ repository and archives. User, admin or plugin skills can add to the host's
 list. Copy optional skills explicitly and check for conflicting names.
 [Installation](../INSTALL.md).
 
+On Windows with Node.js 24 and the skills CLI 1.9.1, repository listing found
+seven core skills. A tagged source and explicit skill selection copied a
+complete core skill to Codex and Claude Code project locations. The optional
+and maintainer source paths also installed selected skills, and a Codex
+global install worked in an isolated user profile. These checks exercised
+the installer and installed files. Host invocation was untested.
+[CLI reference](https://github.com/vercel-labs/skills).
+
 The Python toolkit is tested on Windows and Linux with Python 3.12. The pinned
 R/Bioconductor job runs on Linux. macOS and arbitrary host/runtime combinations
 remain unverified. Native solver and parser availability varies by platform.

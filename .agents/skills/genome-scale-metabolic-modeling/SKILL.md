@@ -15,13 +15,14 @@ declared medium and objective. The optional Python toolkit provides a
 feasibility validator and synthetic examples.
 
 If a required tool or input is missing, stop the affected computation and
-report the blocker. Run recipe commands from the repository or toolkit
-root after installing their dependencies.
+report the blocker. For bundled commands, use the repository or the
+[toolkit download](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/releases/latest)
+and run from its root after installing the required dependencies.
 
-For a bounded question (formerly QUICK), report the relevant checks and blockers
-in the answer. For executed or reproducible work (formerly FULL), preserve inputs
-and record commands, versions, hashes, parameters and limitations. Apply the same
-scientific gates in either scope.
+For a bounded question (QUICK), report relevant checks and blockers in the answer.
+Write files only if requested or needed for execution. For reproducible work (FULL),
+preserve inputs and record commands, versions, hashes, parameters, exclusions and outputs.
+Produce the named outputs only when relevant. Apply the same scientific gates at either depth.
 
 ## Required inputs and preflight
 Require model file/version/license and organism/strain, compartments and identifiers, objective and direction, medium/exchange definitions, flux units, solver availability and the biological question. Preserve the original model and record every constraint change. SBML/FBC describes constraint information; syntactically readable SBML does not prove biochemical validity. Large FVA/knockout screens need bounded parallelism and runtime estimates; start with a tiny solver smoke test.

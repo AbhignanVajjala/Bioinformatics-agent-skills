@@ -1,6 +1,6 @@
 # bulk-rnaseq demonstration
 
-From the repository root, after `python -m pip install -e '.[dev,examples]'`:
+From the toolkit or repository root, after `python -m pip install '.[plots]'`:
 
 ```sh
 python examples/bulk-rnaseq/run.py --output artifacts/bulk-rnaseq

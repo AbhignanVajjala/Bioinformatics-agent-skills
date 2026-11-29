@@ -15,13 +15,14 @@ signatures. Full BAM, CRAM or BCF parsing requires pysam or samtools, and CRAM
 also needs its reference. AnnData structure requires an H5AD-aware parser.
 
 If a required tool or input is missing, stop the affected computation and
-report the blocker. Run local recipe commands from the repository or toolkit
-root after installing their dependencies.
+report the blocker. For bundled commands, use the repository or the
+[toolkit download](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/releases/latest)
+and run from its root after installing the required dependencies.
 
-For a bounded question (formerly QUICK), report the relevant checks and blockers
-in the answer. For executed or reproducible work (formerly FULL), preserve inputs
-and record commands, versions, hashes, parameters and limitations. Apply the same
-scientific gates in either scope.
+For a bounded question (QUICK), report relevant checks and blockers in the answer.
+Write files only if requested or needed for execution. For reproducible work (FULL),
+preserve inputs and record commands, versions, hashes, parameters, exclusions and outputs.
+Produce the named outputs only when relevant. Apply the same scientific gates at either depth.
 
 ## Inputs and preflight
 

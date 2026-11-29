@@ -135,6 +135,31 @@ def test_sample_order_is_explicit_and_immutable():
     assert list(metadata.index) == ["b", "a"]
 
 
+def test_cli_missing_sample_metadata_names_required_argument(tmp_path):
+    counts, _, _ = fixture_files(tmp_path, "check_sample_ids", "valid")
+    before = sha256(counts)
+    output = tmp_path / "report.json"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "bioskills",
+            "check_sample_ids",
+            "--input",
+            str(counts),
+            "--output",
+            str(output),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 1
+    report = json.loads(output.read_bytes())
+    assert report["status"] == "FAIL" and "--metadata" in report["recommended_action"]
+    assert report["input_hashes"]["input"] == sha256(counts) == before
+
+
 def test_missing_dependency_reports_blocked(tmp_path, monkeypatch):
     import builtins
 
@@ -150,3 +175,6 @@ def test_missing_dependency_reports_blocked(tmp_path, monkeypatch):
     model.write_text("{}")
     report, code = evaluate("check_fba_status", model, {})
     assert code == 3 and report["status"] == "BLOCKED"
+    assert (
+        "metabolic extra" in report["recommended_action"] and "GLPK" in report["recommended_action"]
+    )

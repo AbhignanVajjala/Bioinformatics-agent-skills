@@ -8,13 +8,14 @@ and examples). The tagged release provides SHA-256 checksums.
 
 ## Install instructions only
 
-1. Extract the ZIP into a new directory. Copy the seven complete folders from
-   `.agents/skills/` into your project at the location your host documents.
-   For Codex this is `.agents/skills/`, so the final path is
+1. Extract the ZIP into a new directory. For a new Codex project, open that
+   directory directly. For an existing project, copy the complete skill folders
+   you want from the archive's `.agents/skills/` into your host's project directory.
+   In Codex this is the project's `.agents/skills/`, so the final path is
    `.agents/skills/bulk-rnaseq-differential-expression/SKILL.md` for that skill.
    Copy the hidden `.agents` directory if your file manager hides it.
 2. Open or reopen the project and inspect the host's available skills. Verify
-   that the seven copied names appear and select one by name. For example,
+   that the intended names appear and select one by name. For example,
    in Codex ask `$bulk-rnaseq-differential-expression` to audit your design.
    If a host does not list skills, ask it to read the complete skill directory
    or refer to its documented setup. See [host compatibility](docs/compatibility.md).
@@ -22,16 +23,44 @@ and examples). The tagged release provides SHA-256 checksums.
    copy individual folders from `optional-skills/` into the same discovery
    directory. Contributors can similarly copy
    `docs/maintainers/bioinformatics-skill-authoring/`. Keep each skill's
-   `SKILL.md` and resources together. If upgrading an old universal installation,
-   move the ten previously discovered instruction folders out of the discovery
-   location if you want only the seven core skills. Review existing copies
-   before replacing them.
+   `SKILL.md` and resources together.
 
 Reading and installing these experimental instructions requires no Python or R.
 Keep the [MIT license](LICENSE) with redistributed copies. Executing scientific
 work requires the software, input data and permissions described by the skill.
 The skills-only ZIPs contain instructions and local references. Obtain the
 toolkit ZIP or source for executable examples and shared resources.
+
+### Install with the optional skills CLI
+
+The [skills CLI](https://github.com/vercel-labs/skills) requires Node.js 22.20+
+and npm. Run these commands from the project where you want to use the skills:
+
+```text
+npx skills@1.9.1 add AbhignanVajjala/Bioinformatics-agent-skills --list
+npx skills@1.9.1 add https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/tree/v0.3.1 --skill bulk-rnaseq-differential-expression --agent codex --copy
+```
+
+Version 1.9.1 lists seven core skills at the repository root. Use the ZIP if you
+want a core-only download across installers. For a specific research skill,
+use `/tree/v0.3.1/optional-skills` in the source URL and select its folder name
+with `--skill`. For `bioinformatics-skill-authoring`, use
+`/tree/v0.3.1/docs/maintainers`. Project installs are the default. Add
+`--global` only to make the skill available across your projects.
+`--copy` requests a self-contained copy. Review the CLI's installation summary
+and your host's skill list. [Compatibility](docs/compatibility.md).
+
+### Upgrade an existing installation
+
+Extract the new ZIP separately. Compare each folder you plan to replace with
+your installed copy, and back up the complete installed folder outside all
+skill discovery locations. Copy the new folder into the original location and
+apply any local edits you want to keep. Avoid merging two folder trees since
+files such as old mode references can be left behind. If upgrading the old
+17-skill universal installation, move any unwanted optional or maintainer
+copies out of discovery. Check project and user-level locations for duplicate
+names. Reopen the project and confirm the intended skill list. For an installer
+that tracks a pinned version, reinstall from the new tag after backing up edits.
 
 ## Install the toolkit
 
@@ -53,7 +82,8 @@ python -m pip install .
 python -m bioskills --help
 ```
 
-Use the venv interpreter for every command below. The base package installs
+On Windows without activation, substitute `./.venv/Scripts/python.exe` for
+`python` in the commands below. The base package installs
 NumPy, pandas and the declared YAML and JSON Schema dependencies. The
 [validator reference](docs/validators.md) documents input and exit codes.
 Optional dependencies are pinned in `pyproject.toml`:
@@ -72,6 +102,9 @@ Run a minimal synthetic example with the base installation:
 ```text
 python examples/multiomics/run.py --output first-use
 ```
+
+The [matched-assay example](examples/multiomics/README.md) explains the generated
+inputs, invalid mapping control and how to read the results.
 
 For synthetic pseudobulk, Fisher/BH enrichment and FASTQ inspection, install the
 enrichment extra and run:

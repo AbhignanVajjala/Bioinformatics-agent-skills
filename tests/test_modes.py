@@ -17,7 +17,7 @@ def test_reporting_depth_does_not_change_scientific_gates():
     for group in skill_directories(ROOT).values():
         for directory in group:
             body = (directory / "SKILL.md").read_text(encoding="utf-8")
-            assert "in the answer" in body and "commands, versions, hashes" in body
-            assert "Apply the same\nscientific gates" in body
-            assert "QUICK" in body and "FULL" in body
-            assert not (directory / "references/modes.md").exists()
+            assert "in the answer" in body and "Write files only if requested or needed" in body
+            assert "commands, versions, hashes, parameters, exclusions and outputs" in body
+            assert "named outputs only when relevant" in body
+            assert "Apply the same scientific gates" in body

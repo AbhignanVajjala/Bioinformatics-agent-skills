@@ -115,12 +115,8 @@ def load_inputs(root: Path) -> tuple[dict, dict, dict]:
     return cases, skills, hashes
 
 
-def condition_catalog(skills, mode, configuration):
-    # Baseline keeps the vocabulary for the trace parser but stages no files.
-    if mode == "baseline":
-        return skills
-    names = available_skill_names(mode, configuration, {path.parts[2] for path in skills})
-    return {path: body for path, body in skills.items() if path.parts[2] in names}
+def condition_skill_names(skills, mode, configuration):
+    return available_skill_names(mode, configuration, {path.parts[2] for path in skills})
 
 
 def stage_workspace(workspace: Path, skills: dict) -> None:
@@ -300,12 +296,22 @@ def skill_reads(item: dict, line_number: int, workspace: str, documents: dict) -
 
 
 def actions_in_stream(
-    stream: Path, final: Path, workspace: Path | str, skills: dict, *, skills_enabled: bool = True
+    stream: Path,
+    final: Path,
+    workspace: Path | str,
+    skills: dict,
+    *,
+    skills_enabled: bool = True,
+    available_names: set[str] | None = None,
 ) -> dict:
     """Validate one turn and describe file access separately from activation."""
     result = {"observed_skill_reads": [], "activation_status": "UNOBSERVABLE"}
     documents = {p.as_posix(): body for p, body in skills.items() if p.name == "SKILL.md"}
-    staged = documents if skills_enabled else {}
+    staged = {
+        name: body
+        for name, body in documents.items()
+        if skills_enabled and (available_names is None or name.split("/")[-2] in available_names)
+    }
     observations = []
     ambiguous_items = []
     command_ids = set()
@@ -368,7 +374,7 @@ def actions_in_stream(
         "by_skill": {
             name.split("/")[-2]: (
                 "UNAVAILABLE"
-                if not skills_enabled
+                if name not in staged
                 else "AVAILABLE_TRACE_UNVERIFIED"
                 if not valid
                 else "SKILL_FILE_READ_OBSERVED"
@@ -391,12 +397,14 @@ def execute_case(
     skills: dict,
     timeout: int,
     *,
-    skills_enabled: bool,
+    available_names: set[str],
     reasoning_effort: str | None = None,
 ) -> dict:
     env = isolated_env(scratch, codex_home)
     workspace = scratch / "workspace"
-    stage_workspace(workspace, skills if skills_enabled else {})
+    stage_workspace(
+        workspace, {path: body for path, body in skills.items() if path.parts[2] in available_names}
+    )
     evidence.mkdir()
     stream, stderr, final = (
         evidence / name for name in ("events.jsonl", "stderr.txt", "response.txt")
@@ -424,7 +432,7 @@ def execute_case(
         "-",
     ]
     result = invoke(command, workspace, env, stream, stderr, timeout, prompt)
-    observed = actions_in_stream(stream, final, workspace, skills, skills_enabled=skills_enabled)
+    observed = actions_in_stream(stream, final, workspace, skills, available_names=available_names)
     stream_problem = observed.pop("problem", None)
     problem = result.get("problem") or stream_problem
     result.update(observed)
@@ -558,8 +566,8 @@ def verify_saved_attempt(row, output, skills, configuration):
             output / directory / "events.jsonl",
             output / directory / "response.txt",
             cmd[cmd.index("--cd") + 1],
-            condition_catalog(skills, row["mode"], configuration),
-            skills_enabled=row["mode"] != "baseline",
+            skills,
+            available_names=condition_skill_names(skills, row["mode"], configuration),
         )
         if "problem" in parsed or parsed["thread_id"] != row["thread_id"]:
             raise ValueError("Unverified saved completion")
@@ -604,8 +612,10 @@ def inspect_report(report_path: Path, skills: dict, hashes: dict) -> dict:
             directory / "events.jsonl",
             directory / "response.txt",
             workspace,
-            condition_catalog(skills, row["mode"], report.get("configuration", {})),
-            skills_enabled=row["mode"] != "baseline",
+            skills,
+            available_names=condition_skill_names(
+                skills, row["mode"], report.get("configuration", {})
+            ),
         )
         if row["status"] == "COMPLETED" and (
             "problem" in parsed or parsed.get("thread_id") != row["thread_id"]
@@ -1079,9 +1089,11 @@ def main(argv: list[str] | None = None) -> int:
                                             Path(scratch),
                                             evidence,
                                             cases[row["id"]][1],
-                                            condition_catalog(skills, row["mode"], configuration),
+                                            skills,
                                             args.timeout,
-                                            skills_enabled=row["mode"] != "baseline",
+                                            available_names=condition_skill_names(
+                                                skills, row["mode"], configuration
+                                            ),
                                             reasoning_effort=args.reasoning_effort,
                                         )
                                     )

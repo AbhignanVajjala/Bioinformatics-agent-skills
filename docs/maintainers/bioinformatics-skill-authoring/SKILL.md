@@ -11,10 +11,10 @@ metadata:
 
 This is an instruction-only skill.
 
-For a bounded question (formerly QUICK), report the relevant checks and blockers
-in the answer. For executed or reproducible work (formerly FULL), preserve inputs
-and record commands, versions, hashes, parameters and limitations. Apply the same
-scientific gates in either scope.
+For a bounded question (QUICK), report relevant checks and blockers in the answer.
+Write files only if requested or needed for execution. For reproducible work (FULL),
+preserve inputs and record commands, versions, hashes, parameters, exclusions and outputs.
+Produce the named outputs only when relevant. Apply the same scientific gates at either depth.
 
 ## Inputs and preflight
 Require a bounded scientific capability, intended users, required data/tool types, neighboring skills, authoritative sources and available test fixtures. Verify current Agent Skills metadata requirements before changing the format. Use original instructions; an uploaded or public file is not permission to redistribute its text.

@@ -286,6 +286,15 @@ def test_three_conditions_stage_only_declared_skill_folders(monkeypatch, tmp_pat
     assert len({row["prompt_sha256"] for row in report["results"]}) == 1
     assert {row["mode"] for row in report["results"][::3]} == expected.keys()
     assert staged == [expected[row["mode"]] for row in report["results"]]
+    for row in report["results"]:
+        states = row["skill_evidence"]["by_skill"]
+        assert set(states) == available()
+        assert {
+            name for name, state in states.items() if state == "AVAILABLE_NO_OBSERVED_READ"
+        } == (expected[row["mode"]])
+        assert {name for name, state in states.items() if state == "UNAVAILABLE"} == (
+            available() - expected[row["mode"]]
+        )
     reviewer = tmp_path / "reviewer"
     allocation = tmp_path / "private.json"
     assert (

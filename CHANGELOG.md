@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1
+
+- Add direct release downloads, verified selective installation with the skills
+  CLI, and upgrade steps that preserve locally edited skills.
+- Document a runnable matched-assay workflow with a rejected identity mismatch
+  and correct the dependencies in the bundled example guides.
+- Restore portable QUICK/FULL output guidance and report unavailable skills
+  explicitly in partial-library benchmark conditions.
+- Name the missing metadata argument and the optional FBA runtime in validator
+  reports while preserving exit codes.
+
 ## 0.3.0
 
 - Default discovery now exposes seven core bioinformatics skills. The nine

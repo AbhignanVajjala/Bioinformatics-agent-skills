@@ -1,26 +1,36 @@
-# multiomics demonstration
+# First analysis: match two assays and inspect concordance
 
-From the repository root, after `python -m pip install -e '.[dev,examples]'`:
+Open the toolkit or repository root in your agent. Select
+[`multiomics-integration`](../../.agents/skills/multiomics-integration/SKILL.md)
+and ask:
+
+> Run the synthetic matched-assay example. Show how the specimen and subject
+> IDs are checked before computing correlations. Explain what the invalid
+> mapping control detects and what I can infer from the result.
+
+Follow the [base Python installation](../../INSTALL.md#install-the-toolkit).
+From the toolkit or repository root, with the environment's Python:
 
 ```sh
-python examples/multiomics/run.py --output artifacts/multiomics
+python examples/multiomics/run.py --output first-use
 ```
 
-On a managed machine with a read-only home, first set `XDG_CACHE_HOME` and
-`MPLCONFIGDIR` to writable directories under the checkout (see installation guide).
+The example generates two simulated log2 intensity tables, their sample-to-
+specimen and subject mappings, and four mapped feature pairs. Use a fresh
+output directory for each run. Inspect these files:
 
-Expected exit: 0 only after numerical/readiness assertions and negative controls pass.
-Missing dependencies produce a nonzero import failure; no analysis is fabricated.
-Outputs include input fixtures, `validation_report.json`, `claims.json` and
-`analysis_run.json` with hashes, versions, actual command, timestamps and parameters.
-Use a fresh output directory for each run to avoid mixing artifacts.
+- `scientific_report.json` records seven matched specimens and the excluded
+  specimens, one found only in each assay. The script checks identities and
+  partitions before computing concordance. `validation_report.json` summarizes
+  the readiness, execution and interpretation checks.
+- `concordance.json` contains four Pearson correlations across the matched
+  specimens. The simulation plants a shared trend. A positive correlation is
+  a descriptive association under those inputs.
+- `analysis_run.json` records commands, versions and file hashes.
 
-Specimen reconciliation, leakage gates and descriptive one-to-one mapped-feature correlations only; MOFA/SNF and supervised integration NOT_RUN.
-
-All input data are generated locally by original project code, with explicit fixed
-seeds where stochastic. No patient data or external dataset is downloaded. Synthetic
-fixtures follow the project license. Mapping IDs are invented and never represent
-real accessions. This is an execution regression, not scientific evidence about an organism.
-
-See [the skill](../../.agents/skills/multiomics-integration/SKILL.md). The tests in
-[tests/test_science.py](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/blob/main/tests/test_science.py) include the invalid alternatives.
+The example also changes the subject ID for one protein specimen in a copy of
+the mapping. Check `negative_control.detected` in `scientific_report.json`.
+A passing control means reconciliation rejected the mismatched subject. For
+your own assays, check the source sample sheet before correcting a mismatch.
+The matched analysis does descriptive association only. MOFA, SNF, prediction
+and biological validation are outside this demonstration.

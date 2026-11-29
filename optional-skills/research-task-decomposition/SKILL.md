@@ -11,10 +11,10 @@ metadata:
 
 This is an instruction-only skill.
 
-For a bounded question (formerly QUICK), report the relevant checks and blockers
-in the answer. For executed or reproducible work (formerly FULL), preserve inputs
-and record commands, versions, hashes, parameters and limitations. Apply the same
-scientific gates in either scope.
+For a bounded question (QUICK), report relevant checks and blockers in the answer.
+Write files only if requested or needed for execution. For reproducible work (FULL),
+preserve inputs and record commands, versions, hashes, parameters, exclusions and outputs.
+Produce the named outputs only when relevant. Apply the same scientific gates at either depth.
 
 ## Inputs and preflight
 Obtain the research specification, immutable input locations, access restrictions, environment, compute budget and intended deliverables. Identify missing design decisions before scheduling. A decomposition cannot repair an invalid estimand or establish dataset access rights.

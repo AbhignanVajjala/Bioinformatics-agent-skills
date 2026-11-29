@@ -11,10 +11,10 @@ metadata:
 
 This is an instruction-only skill.
 
-For a bounded question (formerly QUICK), report the relevant checks and blockers
-in the answer. For executed or reproducible work (formerly FULL), preserve inputs
-and record commands, versions, hashes, parameters and limitations. Apply the same
-scientific gates in either scope.
+For a bounded question (QUICK), report relevant checks and blockers in the answer.
+Write files only if requested or needed for execution. For reproducible work (FULL),
+preserve inputs and record commands, versions, hashes, parameters, exclusions and outputs.
+Produce the named outputs only when relevant. Apply the same scientific gates at either depth.
 
 ## Inputs and preflight
 Collect the exact failing command, exit status, input hashes, environment/solver versions, expected behavior and actual output. Redact sensitive identifiers from logs without destroying join information. Preserve inputs and failing artifacts; reproduce in a new output directory.

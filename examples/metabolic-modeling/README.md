@@ -1,6 +1,7 @@
 # metabolic-modeling demonstration
 
-From the repository root, after `python -m pip install -e '.[dev,examples]'`:
+From the toolkit or repository root, after `python -m pip install '.[metabolic]'`
+and verifying that GLPK is available:
 
 ```sh
 python examples/metabolic-modeling/run.py --output artifacts/metabolic-modeling

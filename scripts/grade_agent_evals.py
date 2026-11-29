@@ -19,7 +19,7 @@ from run_agent_evals import (
     COMPARISON_MODES,
     ROOT,
     actions_in_stream,
-    condition_catalog,
+    condition_skill_names,
     digest,
     load_inputs,
 )
@@ -89,8 +89,10 @@ def main(argv=None):
                     folder / "events.jsonl",
                     folder / "response.txt",
                     command[command.index("--cd") + 1],
-                    condition_catalog(skills, row["mode"], report.get("configuration", {})),
-                    skills_enabled=row["mode"] != "baseline",
+                    skills,
+                    available_names=condition_skill_names(
+                        skills, row["mode"], report.get("configuration", {})
+                    ),
                 )
                 if "problem" in parsed or parsed["thread_id"] != row["thread_id"]:
                     raise ValueError("Trace does not establish completed execution")

@@ -15,13 +15,14 @@ selected Bioconductor package, plus verified gene counts and sample metadata.
 Start with the pinned DESeq2 or edgeR environment for the bundled recipes.
 
 If a required tool or input is missing, stop the affected computation and
-report the blocker. Run recipe commands from the repository or toolkit
-root after installing their dependencies.
+report the blocker. For bundled commands, use the repository or the
+[toolkit download](https://github.com/AbhignanVajjala/Bioinformatics-agent-skills/releases/latest)
+and run from its root after installing the required dependencies.
 
-For a bounded question (formerly QUICK), report the relevant checks and blockers
-in the answer. For executed or reproducible work (formerly FULL), preserve inputs
-and record commands, versions, hashes, parameters and limitations. Apply the same
-scientific gates in either scope.
+For a bounded question (QUICK), report relevant checks and blockers in the answer.
+Write files only if requested or needed for execution. For reproducible work (FULL),
+preserve inputs and record commands, versions, hashes, parameters, exclusions and outputs.
+Produce the named outputs only when relevant. Apply the same scientific gates at either depth.
 
 ## Required inputs and preflight
 Require organism/taxonomy, tissue/material, count-generation method, gene/reference annotation version, gene-by-sample matrix, sample-to-subject metadata, biological conditions, covariates/batches, independent replicate structure and intended contrast. Preserve raw inputs and pseudonymize identifiers before logs. Check local storage and R/Bioconductor availability before promising DE; the bundled Python demonstration performs readiness/QC, not DESeq2.

@@ -257,10 +257,23 @@ def evaluate(name, input_path, config, metadata_path=None):
             report["software_versions"][package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
             pass
+    preflight = None
+    if not isinstance(config, dict):
+        preflight = (
+            "The validator configuration must be a readable JSON object.",
+            "Check the --config path and correct the JSON before rerunning.",
+        )
+    elif name == "check_sample_ids" and metadata_path is None:
+        preflight = (
+            "Sample alignment requires a sample metadata table.",
+            "Supply --metadata with one row per assay sample and matching sample IDs.",
+        )
     try:
-        if name not in NAMES or not isinstance(config, dict):
-            raise ValueError("Unknown validator or malformed configuration")
+        if name not in NAMES:
+            raise ValueError("Unknown validator")
         report["input_hashes"] = {key: sha256(path) for key, path in files.items()}
+        if preflight:
+            raise ValueError(preflight[0])
         if name == "check_fba_status":
             from cobra.io import load_json_model, read_sbml_model
 
@@ -303,16 +316,19 @@ def evaluate(name, input_path, config, metadata_path=None):
     except ImportError:
         report.update(
             status="BLOCKED",
-            reason="Optional scientific runtime is unavailable.",
-            recommended_action="Install the documented optional environment.",
+            reason="COBRApy or its native runtime is unavailable for the FBA check.",
+            recommended_action=(
+                "Install the toolkit with the metabolic extra and verify GLPK before retrying. "
+                "Checks that do not require a solver can still run."
+            ),
         )
         code = 3
     except (OSError, ValueError, TypeError, KeyError, StopIteration, csv.Error):
-        report.update(
-            status="FAIL",
-            reason="Input, format or configuration could not be parsed.",
-            recommended_action="Check the input contract and configuration.",
+        reason, action = preflight or (
+            "Input, format or configuration could not be parsed.",
+            "Check the input contract and configuration.",
         )
+        report.update(status="FAIL", reason=reason, recommended_action=action)
         code = 1
     if not report["checks"]:
         report["checks"] = [{"check": name, "status": report["status"], "reason": report["reason"]}]

@@ -26,6 +26,9 @@ python scripts/package_skills.py
 
 Use a new output path to regenerate archives from changed sources. The
 packager checks exact extraction, deterministic content and local references.
+When adding, moving or renaming a skill, update the relevant inventory or
+benchmark coverage deliberately. The current inventory defines the released
+seven core, nine optional and one maintainer skill counts.
 Test affected workflow examples separately. See the [evaluation guide](../evals/README.md)
 for benchmark changes and the [contribution policy](../.github/CONTRIBUTING.md)
 for review and attribution.
